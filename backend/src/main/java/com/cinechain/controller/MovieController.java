@@ -27,6 +27,7 @@ public class MovieController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String genre,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long cinemaId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "id,desc") String[] sort
@@ -34,12 +35,22 @@ public class MovieController {
         Sort.Direction direction = sort.length > 1 && sort[1].equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
         String property = sort.length > 0 ? sort[0] : "id";
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(direction, property));
-        return ResponseEntity.ok(movieService.getAllMovies(status, genre, search, pageRequest));
+        return ResponseEntity.ok(movieService.getAllMovies(status, genre, search, cinemaId, pageRequest));
+    }
+
+    @GetMapping("/api/movies/cinema/{cinemaId}")
+    public ResponseEntity<List<MovieDto>> getMoviesByCinema(@PathVariable Long cinemaId) {
+        return ResponseEntity.ok(movieService.getMoviesByCinema(cinemaId));
     }
 
     @GetMapping("/api/movies/{id}")
     public ResponseEntity<MovieDto> getMovieById(@PathVariable Long id) {
         return ResponseEntity.ok(movieService.getMovieById(id));
+    }
+
+    @GetMapping("/api/movies/all")
+    public ResponseEntity<List<MovieDto>> getAllMoviesList() {
+        return ResponseEntity.ok(movieService.getAllMovies(null, null, null, PageRequest.of(0, 200, Sort.by(Sort.Direction.DESC, "id"))).getContent());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

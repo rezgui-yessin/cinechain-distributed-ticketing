@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, BehaviorSubject } from 'rxjs';
+import { Observable, tap, BehaviorSubject, throwError } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -33,6 +33,20 @@ export class AuthService {
 
   register(request: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.API_URL}/register`, request).pipe(
+      tap(response => {
+        localStorage.setItem('cinechain_token', response.accessToken);
+        localStorage.setItem('cinechain_user', JSON.stringify(response));
+        this.currentUserSubject.next(response);
+      })
+    );
+  }
+
+  refreshToken(): Observable<AuthResponse> {
+    const refresh = this.getCurrentUser()?.refreshToken;
+    if (!refresh) {
+      return throwError(() => new Error('No refresh token available'));
+    }
+    return this.http.post<AuthResponse>(`${this.API_URL}/refresh`, { refreshToken: refresh }).pipe(
       tap(response => {
         localStorage.setItem('cinechain_token', response.accessToken);
         localStorage.setItem('cinechain_user', JSON.stringify(response));

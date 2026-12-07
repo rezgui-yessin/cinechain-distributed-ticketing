@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class MovieRequest {
@@ -31,4 +32,8 @@ public class MovieRequest {
     private Double rating;
 
     private String status;
+
+    private List<Long> cinemaIds;
+
+    private Long cinemaId;
 }

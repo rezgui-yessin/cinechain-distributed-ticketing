@@ -2,6 +2,9 @@ package com.cinechain.repository;
 
 import com.cinechain.entity.Ticket;
 import com.cinechain.enums.TicketStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +16,15 @@ import java.util.Optional;
 @Repository
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
+    @Override
+    @EntityGraph(attributePaths = {"booking", "booking.customer", "booking.screening", "booking.screening.movie", "booking.screening.hall", "booking.screening.hall.cinema", "seat"})
+    Page<Ticket> findAll(Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = {"booking", "booking.customer", "booking.screening", "booking.screening.movie", "booking.screening.hall", "booking.screening.hall.cinema", "seat"})
+    Optional<Ticket> findById(Long id);
+
+    @EntityGraph(attributePaths = {"booking", "booking.screening", "booking.screening.movie", "booking.screening.hall", "booking.screening.hall.cinema", "seat"})
     List<Ticket> findByBookingId(Long bookingId);
 
     Optional<Ticket> findByQrCodeData(String qrCodeData);
@@ -24,7 +36,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @Query("SELECT COUNT(t) FROM Ticket t WHERE t.booking.customer.id = :customerId AND t.status = :status")
     long countByCustomerAndStatus(@Param("customerId") Long customerId, @Param("status") TicketStatus status);
 
-    @Query("SELECT t FROM Ticket t WHERE t.booking.customer.id = :customerId")
+    @Query("SELECT t FROM Ticket t JOIN FETCH t.booking b JOIN FETCH b.screening s JOIN FETCH s.movie JOIN FETCH s.hall h JOIN FETCH h.cinema JOIN FETCH t.seat WHERE b.customer.id = :customerId")
     List<Ticket> findByCustomerId(@Param("customerId") Long customerId);
 
     @Query("SELECT t FROM Ticket t WHERE t.booking.customer.id = :customerId " +

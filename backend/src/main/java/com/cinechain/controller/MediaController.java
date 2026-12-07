@@ -21,16 +21,19 @@ public class MediaController {
 
     @PreAuthorize("hasAnyRole('ADMIN','CUSTOMER')")
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<CloudinaryUploadResponse> uploadImage(
+    public ResponseEntity<CloudinaryUploadResponse> uploadMedia(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "folder", defaultValue = "general") String folder
     ) {
-        return ResponseEntity.ok(cloudinaryService.uploadImage(file, folder));
+        return ResponseEntity.ok(cloudinaryService.uploadMedia(file, folder));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping
-    public ResponseEntity<Map<String, Object>> deleteImage(@RequestParam("publicId") String publicId) {
-        return ResponseEntity.ok(cloudinaryService.deleteImage(publicId));
+    public ResponseEntity<Map<String, Object>> deleteMedia(
+            @RequestParam("publicId") String publicId,
+            @RequestParam(value = "resourceType", defaultValue = "image") String resourceType
+    ) {
+        return ResponseEntity.ok(cloudinaryService.deleteMedia(publicId, resourceType));
     }
 }

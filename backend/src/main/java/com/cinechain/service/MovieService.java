@@ -2,8 +2,10 @@ package com.cinechain.service;
 
 import com.cinechain.dto.movie.MovieDto;
 import com.cinechain.dto.movie.MovieRequest;
+import com.cinechain.entity.Cinema;
 import com.cinechain.entity.Movie;
 import com.cinechain.exception.ResourceNotFoundException;
+import com.cinechain.repository.CinemaRepository;
 import com.cinechain.repository.MovieRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -11,15 +13,27 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class MovieService {
 
     private final MovieRepository movieRepository;
+    private final CinemaRepository cinemaRepository;
 
+    @Transactional(readOnly = true)
     public Page<MovieDto> getAllMovies(String status, String genre, String search, Pageable pageable) {
+        return getAllMovies(status, genre, search, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MovieDto> getAllMovies(String status, String genre, String search, Long cinemaId, Pageable pageable) {
+        if (cinemaId != null) {
+            return movieRepository.findByCinemaId(cinemaId, pageable).map(MovieDto::from);
+        }
         boolean hasStatus = status != null && !status.trim().isEmpty() && !status.equalsIgnoreCase("ALL");
         boolean hasGenre = genre != null && !genre.trim().isEmpty() && !genre.equalsIgnoreCase("ALL");
         boolean hasSearch = search != null && !search.trim().isEmpty();
@@ -52,6 +66,12 @@ public class MovieService {
         return movieRepository.findByStatus(status).stream().map(MovieDto::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<MovieDto> getMoviesByCinema(Long cinemaId) {
+        return movieRepository.findByCinemaId(cinemaId).stream().map(MovieDto::from).toList();
+    }
+
+    @Transactional(readOnly = true)
     public MovieDto getMovieById(Long id) {
         Movie movie = movieRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Movie not found with id: " + id));
@@ -71,6 +91,7 @@ public class MovieService {
                 .releaseDate(request.getReleaseDate())
                 .rating(request.getRating())
                 .status(request.getStatus() != null ? request.getStatus() : "NOW_SHOWING")
+                .cinemas(resolveCinemas(request))
                 .build();
 
         return MovieDto.from(movieRepository.save(movie));
@@ -93,8 +114,25 @@ public class MovieService {
         if (request.getStatus() != null) {
             movie.setStatus(request.getStatus());
         }
+        if (request.getCinemaIds() != null || request.getCinemaId() != null) {
+            movie.setCinemas(resolveCinemas(request));
+        }
 
         return MovieDto.from(movieRepository.save(movie));
+    }
+
+    private Set<Cinema> resolveCinemas(MovieRequest request) {
+        Set<Long> ids = new HashSet<>();
+        if (request.getCinemaIds() != null) {
+            ids.addAll(request.getCinemaIds());
+        }
+        if (request.getCinemaId() != null) {
+            ids.add(request.getCinemaId());
+        }
+        if (ids.isEmpty()) {
+            return new HashSet<>();
+        }
+        return new HashSet<>(cinemaRepository.findAllById(ids));
     }
 
     @Transactional

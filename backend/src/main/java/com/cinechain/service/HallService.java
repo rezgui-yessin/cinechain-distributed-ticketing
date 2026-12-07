@@ -4,13 +4,17 @@ import com.cinechain.dto.hall.HallDto;
 import com.cinechain.dto.hall.HallRequest;
 import com.cinechain.entity.Cinema;
 import com.cinechain.entity.Hall;
+import com.cinechain.entity.Seat;
+import com.cinechain.enums.SeatType;
 import com.cinechain.exception.ResourceNotFoundException;
 import com.cinechain.repository.CinemaRepository;
 import com.cinechain.repository.HallRepository;
+import com.cinechain.repository.SeatRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -19,6 +23,7 @@ public class HallService {
 
     private final HallRepository hallRepository;
     private final CinemaRepository cinemaRepository;
+    private final SeatRepository seatRepository;
 
     public List<HallDto> getAllHalls() {
         return hallRepository.findAll().stream().map(HallDto::from).toList();
@@ -45,7 +50,32 @@ public class HallService {
                 .cinema(cinema)
                 .build();
 
-        return HallDto.from(hallRepository.save(hall));
+        Hall savedHall = hallRepository.save(hall);
+        generateSeatsForHall(savedHall);
+        return HallDto.from(savedHall);
+    }
+
+    private void generateSeatsForHall(Hall hall) {
+        int capacity = (hall.getTotalCapacity() != null && hall.getTotalCapacity() > 0) ? hall.getTotalCapacity() : 80;
+        int seatsPerRow = 8;
+        int numRows = (int) Math.ceil((double) capacity / seatsPerRow);
+        List<Seat> seats = new ArrayList<>(capacity);
+        int created = 0;
+
+        for (int r = 0; r < numRows && created < capacity; r++) {
+            String rowLabel = String.valueOf((char) ('A' + r));
+            SeatType type = (r >= numRows - 2) ? SeatType.VIP : (r >= numRows / 2 ? SeatType.PREMIUM : SeatType.STANDARD);
+            for (int num = 1; num <= seatsPerRow && created < capacity; num++) {
+                seats.add(Seat.builder()
+                        .hall(hall)
+                        .rowLabel(rowLabel)
+                        .seatNumber(num)
+                        .seatType(type)
+                        .build());
+                created++;
+            }
+        }
+        seatRepository.saveAll(seats);
     }
 
     @Transactional

@@ -40,6 +40,13 @@ public class ScreeningService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ScreeningDto> getScreeningsByCinema(Long cinemaId) {
+        return screeningRepository.findByCinemaId(cinemaId).stream()
+                .map(this::toDto)
+                .toList();
+    }
+
     public ScreeningDto getScreeningById(Long id) {
         Screening screening = screeningRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Screening not found with id: " + id));
@@ -74,7 +81,16 @@ public class ScreeningService {
                 .status(request.getStatus() != null ? request.getStatus() : "SCHEDULED")
                 .build();
 
-        return toDto(screeningRepository.save(screening));
+        Screening saved = screeningRepository.save(screening);
+        linkMovieToCinema(movie, hall);
+        return toDto(saved);
+    }
+
+    private void linkMovieToCinema(Movie movie, Hall hall) {
+        if (hall.getCinema() != null && movie.getCinemas() != null && !movie.getCinemas().contains(hall.getCinema())) {
+            movie.getCinemas().add(hall.getCinema());
+            movieRepository.save(movie);
+        }
     }
 
     @Transactional
@@ -108,7 +124,9 @@ public class ScreeningService {
             screening.setStatus(request.getStatus());
         }
 
-        return toDto(screeningRepository.save(screening));
+        Screening saved = screeningRepository.save(screening);
+        linkMovieToCinema(movie, hall);
+        return toDto(saved);
     }
 
     @Transactional

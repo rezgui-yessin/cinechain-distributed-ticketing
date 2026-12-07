@@ -28,6 +28,56 @@
           Validate Ticket
         </h2>
 
+        <!-- Import QR Code Image from Device -->
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-gray-300 mb-2">Import QR Code Image from Device</label>
+          <div
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+            (click)="qrFileInput.click()"
+            [class]="isDragging
+              ? 'border-2 border-dashed border-amber-400 bg-amber-500/10 rounded-xl p-5 text-center cursor-pointer transition-all'
+              : 'border-2 border-dashed border-[#2a3a6a] hover:border-blue-500/70 bg-[#0a0f1e]/80 rounded-xl p-5 text-center cursor-pointer transition-all'">
+            <input #qrFileInput type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
+
+            @if (decodingImage) {
+              <div class="flex flex-col items-center gap-2 py-2">
+                <div class="w-8 h-8 border-3 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-sm text-amber-300 font-medium">Scanning QR code from image...</p>
+              </div>
+            } @else if (uploadedPreviewUrl) {
+              <div class="flex items-center justify-center gap-4">
+                <img [src]="uploadedPreviewUrl" alt="Imported QR" class="w-16 h-16 object-contain rounded-lg bg-white p-1 border border-gray-700" />
+                <div class="text-left">
+                  <p class="text-sm font-medium text-white truncate max-w-[220px]">{{ uploadedFileName }}</p>
+                  <p class="text-xs text-blue-400 mt-1">Click or drop another image to scan</p>
+                </div>
+              </div>
+            } @else {
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-10 h-10 rounded-full bg-blue-500/15 flex items-center justify-center text-blue-400">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                  </svg>
+                </div>
+                <p class="text-sm text-gray-200 font-medium">Click to upload or drag &amp; drop a QR code image</p>
+                <p class="text-xs text-gray-500">Supports PNG, JPG, WEBP — automatically scans &amp; validates the ticket</p>
+              </div>
+            }
+          </div>
+
+          @if (imageScanError) {
+            <p class="text-red-400 text-sm mt-2">{{ imageScanError }}</p>
+          }
+        </div>
+
+        <div class="relative flex py-2 items-center mb-4">
+          <div class="flex-grow border-t border-[#2a3a6a]"></div>
+          <span class="flex-shrink mx-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Or paste QR data manually</span>
+          <div class="flex-grow border-t border-[#2a3a6a]"></div>
+        </div>
+
         <form [formGroup]="validationForm" (ngSubmit)="validate()" class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-300 mb-2">QR Code Data</label>

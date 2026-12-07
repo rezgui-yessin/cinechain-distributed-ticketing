@@ -31,7 +31,7 @@ public class BlockchainController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/transactions/{ticketId}")
+    @GetMapping({"/transactions/{ticketId}", "/tickets/{ticketId}"})
     public ResponseEntity<List<BlockchainTransaction>> getTransactionsByTicket(@PathVariable Long ticketId) {
         return ResponseEntity.ok(blockchainService.getTransactionsByTicket(ticketId));
     }

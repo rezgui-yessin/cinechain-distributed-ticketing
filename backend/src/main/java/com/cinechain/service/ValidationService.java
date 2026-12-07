@@ -63,11 +63,6 @@ public class ValidationService {
             throw new IllegalArgumentException("Event has ended. Ticket is expired and can no longer be used");
         }
 
-        // Check if event start time is reached (allowing 45-minute early admission)
-        if (startTime != null && now.isBefore(startTime.minusMinutes(45))) {
-            throw new IllegalArgumentException("Admission gate not open yet. Doors open 45 minutes before start time (" + startTime + ")");
-        }
-
         ticket.setStatus(TicketStatus.USED);
         ticket.setValidatedAt(LocalDateTime.now());
         ticket.setValidatedBy(adminUser);
