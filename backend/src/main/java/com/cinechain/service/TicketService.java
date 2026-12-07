@@ -13,10 +13,14 @@ import com.cinechain.enums.TransactionType;
 import com.cinechain.exception.ResourceNotFoundException;
 import com.cinechain.exception.UnauthorizedException;
 import com.cinechain.repository.BookingRepository;
+import com.cinechain.repository.ResaleListingRepository;
+import com.cinechain.repository.TicketNftStubRepository;
 import com.cinechain.repository.TicketRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +36,8 @@ public class TicketService {
 
     private final TicketRepository ticketRepository;
     private final BookingRepository bookingRepository;
+    private final ResaleListingRepository resaleListingRepository;
+    private final TicketNftStubRepository ticketNftStubRepository;
     private final BlockchainService blockchainService;
     private final QrCodeService qrCodeService;
     private final ObjectMapper objectMapper;
@@ -174,6 +180,59 @@ public class TicketService {
         );
 
         return TicketDto.from(savedTicket);
+    }
+
+    public Page<TicketDto> getAllTickets(Pageable pageable) {
+        return ticketRepository.findAll(pageable).map(TicketDto::from);
+    }
+
+    @Transactional
+    public TicketDto adminUpdateTicket(Long ticketId, String holderName, TicketStatus status) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket not found with id: " + ticketId));
+
+        if (holderName != null && !holderName.trim().isEmpty() && !holderName.trim().equals(ticket.getHolderName())) {
+            String newHolder = holderName.trim();
+            ticket.setHolderName(newHolder);
+            Booking booking = ticket.getBooking();
+            try {
+                Map<String, Object> qrMap = new HashMap<>();
+                qrMap.put("ticketId", ticket.getId());
+                qrMap.put("bookingRef", booking.getBookingReference());
+                qrMap.put("movie", booking.getScreening().getMovie().getTitle());
+                qrMap.put("screening", booking.getScreening().getStartTime().toString());
+                qrMap.put("seat", ticket.getSeat().getRowLabel() + ticket.getSeat().getSeatNumber());
+                qrMap.put("holder", newHolder);
+
+                String qrData = objectMapper.writeValueAsString(qrMap);
+                ticket.setQrCodeData(qrData);
+                ticket.setQrCode(qrCodeService.generateQrCode(qrData));
+            } catch (Exception e) {
+                log.error("Failed to regenerate QR code on admin update", e);
+            }
+        }
+
+        if (status != null) {
+            ticket.setStatus(status);
+        }
+
+        return TicketDto.from(ticketRepository.save(ticket));
+    }
+
+    @Transactional
+    public void deleteTicket(Long ticketId) {
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket not found with id: " + ticketId));
+
+        resaleListingRepository.deleteByTicketId(ticketId);
+        ticketNftStubRepository.deleteByTicketId(ticketId);
+
+        Booking booking = ticket.getBooking();
+        if (booking != null) {
+            booking.getTickets().removeIf(t -> t.getId().equals(ticketId));
+        }
+
+        ticketRepository.delete(ticket);
     }
 
     /**

@@ -41,6 +41,11 @@ public class ScreeningController {
         return ResponseEntity.ok(screeningService.getAvailableScreenings(movieId));
     }
 
+    @GetMapping("/api/screenings/cinema/{cinemaId}")
+    public ResponseEntity<List<ScreeningDto>> getScreeningsByCinema(@PathVariable Long cinemaId) {
+        return ResponseEntity.ok(screeningService.getScreeningsByCinema(cinemaId));
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/api/admin/screenings")
     public ResponseEntity<Page<ScreeningDto>> getAdminScreenings(

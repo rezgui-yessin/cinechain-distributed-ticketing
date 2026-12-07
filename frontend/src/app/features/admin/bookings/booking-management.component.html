@@ -2,13 +2,26 @@
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-extrabold text-white tracking-tight">Booking & Orders Central</h1>
-      <p class="text-sm text-slate-400 mt-1">Review customer ticket purchases, transaction receipts, and seat allocations.</p>
+      <h1 class="text-2xl font-extrabold text-white tracking-tight">Booking &amp; Tickets Central</h1>
+      <p class="text-sm text-slate-400 mt-1">Modify, verify, cancel, or delete customer bookings and admission tickets.</p>
     </div>
 
     <div class="flex items-center gap-3">
-      <button 
-        (click)="loadBookings(currentPage)" 
+      <div class="inline-flex rounded-xl bg-[#0f1629] p-1 border border-slate-800">
+        <button
+          (click)="switchTab('bookings')"
+          [class]="activeTab === 'bookings' ? 'px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition' : 'px-4 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold transition'">
+          Bookings
+        </button>
+        <button
+          (click)="switchTab('tickets')"
+          [class]="activeTab === 'tickets' ? 'px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition' : 'px-4 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-semibold transition'">
+          All Tickets
+        </button>
+      </div>
+
+      <button
+        (click)="activeTab === 'bookings' ? loadBookings(currentPage) : loadTickets(ticketPage)"
         class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#1a2444] hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-700/60 transition-colors shadow-sm">
         <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -18,136 +31,244 @@
     </div>
   </div>
 
-  <!-- Success Notification -->
-  <div *ngIf="successMessage" class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-      </svg>
-      <span>{{ successMessage }}</span>
-    </div>
+  <!-- Notifications -->
+  <div *ngIf="successMessage" class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+    <span>{{ successMessage }}</span>
   </div>
 
-  <!-- Search & Status Toolbar -->
-  <div class="p-4 rounded-2xl bg-[#0f1629] border border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between shadow-md">
-    <div class="relative w-full sm:w-96">
-      <input 
-        type="text" 
-        [(ngModel)]="searchTerm" 
-        (ngModelChange)="applySearchFilter()"
-        placeholder="Search reference, customer name or movie..." 
-        class="w-full bg-[#1a2444]/60 text-slate-200 text-xs rounded-xl pl-9 pr-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500 placeholder-slate-500" />
-      <svg class="w-4 h-4 text-slate-500 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
-    </div>
-
-    <div class="w-full sm:w-auto">
-      <select 
-        [(ngModel)]="selectedStatus" 
-        (ngModelChange)="onStatusChange()"
-        class="w-full sm:w-auto bg-[#1a2444]/60 text-slate-300 text-xs rounded-xl px-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500">
-        <option value="">All Statuses</option>
-        <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
-      </select>
-    </div>
+  <div *ngIf="errorMessage" class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <span>{{ errorMessage }}</span>
   </div>
 
-  <!-- Bookings Table -->
-  <div class="rounded-2xl bg-[#0f1629] border border-slate-800/80 shadow-md overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead class="bg-[#1a2444]/60 text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
-          <tr>
-            <th class="py-3 px-4">Booking Ref</th>
-            <th class="py-3 px-4">Customer</th>
-            <th class="py-3 px-4">Movie & Showtime</th>
-            <th class="py-3 px-4">Cinema & Hall</th>
-            <th class="py-3 px-4">Total Amount</th>
-            <th class="py-3 px-4">Status</th>
-            <th class="py-3 px-4">Booking Date</th>
-            <th class="py-3 px-4 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-800/60 text-slate-300">
-          <tr *ngFor="let b of filteredBookings" class="hover:bg-slate-800/30 transition-colors">
-            <td class="py-3 px-4">
-              <span class="font-mono font-bold text-blue-400">{{ b.bookingReference }}</span>
-              <div class="text-[10px] text-slate-500 font-mono">ID: #{{ b.id }}</div>
-            </td>
-            <td class="py-3 px-4">
-              <div class="font-semibold text-white">{{ b.customerName || 'Customer' }}</div>
-              <div class="text-slate-400 text-[11px]">{{ b.customerEmail || 'N/A' }}</div>
-            </td>
-            <td class="py-3 px-4">
-              <div class="font-bold text-slate-200">{{ b.movieTitle || 'Movie' }}</div>
-              <div class="text-slate-400 text-[11px]">{{ b.screeningTime | date:'short' }}</div>
-            </td>
-            <td class="py-3 px-4">
-              <div>{{ b.cinemaName || 'Cinema' }}</div>
-              <div class="text-slate-400 text-[11px]">{{ b.hallName || 'Hall' }}</div>
-            </td>
-            <td class="py-3 px-4 font-bold text-emerald-400">
-              ${{ b.totalAmount | number:'1.2-2' }}
-            </td>
-            <td class="py-3 px-4">
-              <span [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + getStatusBadgeClass(b.status)">
-                {{ b.status }}
-              </span>
-            </td>
-            <td class="py-3 px-4 text-slate-400">
-              {{ b.createdAt | date:'mediumDate' }}
-            </td>
-            <td class="py-3 px-4 text-right">
-              <div class="flex items-center justify-end gap-1.5">
-                <button 
-                  (click)="openDetailsModal(b)" 
-                  class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors font-medium"
-                  title="View Details">
-                  View
-                </button>
+  <!-- ==================== BOOKINGS TAB ==================== -->
+  <ng-container *ngIf="activeTab === 'bookings'">
+    <div class="p-4 rounded-2xl bg-[#0f1629] border border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between shadow-md">
+      <div class="relative w-full sm:w-96">
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="applySearchFilter()"
+          placeholder="Search reference, customer name or movie..."
+          class="w-full bg-[#1a2444]/60 text-slate-200 text-xs rounded-xl pl-9 pr-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500 placeholder-slate-500" />
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
 
-                <button 
-                  *ngIf="b.status !== 'CANCELLED'"
-                  (click)="confirmCancelBooking(b)" 
-                  class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors font-medium"
-                  title="Cancel Booking">
-                  Cancel
-                </button>
-              </div>
-            </td>
-          </tr>
-
-          <tr *ngIf="filteredBookings.length === 0 && !loading">
-            <td colspan="8" class="py-12 text-center text-slate-400">
-              No bookings found matching criteria.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    <div *ngIf="totalPages > 1" class="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-      <span>Page {{ currentPage + 1 }} of {{ totalPages }} ({{ totalElements }} total orders)</span>
-      <div class="flex items-center gap-2">
-        <button 
-          (click)="loadBookings(currentPage - 1)" 
-          [disabled]="currentPage === 0"
-          class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">
-          Previous
-        </button>
-        <button 
-          (click)="loadBookings(currentPage + 1)" 
-          [disabled]="currentPage >= totalPages - 1"
-          class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">
-          Next
-        </button>
+      <div class="w-full sm:w-auto">
+        <select
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onStatusChange()"
+          class="w-full sm:w-auto bg-[#1a2444]/60 text-slate-300 text-xs rounded-xl px-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500">
+          <option value="">All Statuses</option>
+          <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+        </select>
       </div>
     </div>
-  </div>
 
-  <!-- Booking Details Modal -->
+    <div class="rounded-2xl bg-[#0f1629] border border-slate-800/80 shadow-md overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#1a2444]/60 text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+            <tr>
+              <th class="py-3 px-4">Booking Ref</th>
+              <th class="py-3 px-4">Customer</th>
+              <th class="py-3 px-4">Movie &amp; Showtime</th>
+              <th class="py-3 px-4">Cinema &amp; Hall</th>
+              <th class="py-3 px-4">Total</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 text-slate-300">
+            <tr *ngFor="let b of filteredBookings" class="hover:bg-slate-800/30 transition-colors">
+              <td class="py-3 px-4">
+                <span class="font-mono font-bold text-blue-400">{{ b.bookingReference }}</span>
+                <div class="text-[10px] text-slate-500 font-mono">ID: #{{ b.id }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-semibold text-white">{{ b.customerName || 'Customer' }}</div>
+                <div class="text-slate-400 text-[11px]">{{ b.customerEmail || 'N/A' }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-200">{{ b.movieTitle || 'Movie' }}</div>
+                <div class="text-slate-400 text-[11px]">{{ b.screeningTime | date:'short' }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div>{{ b.cinemaName || 'Cinema' }}</div>
+                <div class="text-slate-400 text-[11px]">{{ b.hallName || 'Hall' }}</div>
+              </td>
+              <td class="py-3 px-4 font-bold text-emerald-400">
+                ${{ b.totalAmount | number:'1.2-2' }}
+              </td>
+              <td class="py-3 px-4">
+                <span [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + getStatusBadgeClass(b.status)">
+                  {{ b.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-slate-400">
+                {{ b.createdAt | date:'mediumDate' }}
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button
+                    (click)="openDetailsModal(b)"
+                    class="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors font-medium">
+                    View / Verify
+                  </button>
+                  <button
+                    (click)="openEditBookingModal(b)"
+                    class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors font-medium">
+                    Edit
+                  </button>
+                  <button
+                    *ngIf="b.status !== 'CANCELLED'"
+                    (click)="confirmCancelBooking(b)"
+                    class="px-2 py-1 rounded-lg bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-colors font-medium">
+                    Cancel
+                  </button>
+                  <button
+                    (click)="confirmDeleteBooking(b)"
+                    class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors font-medium">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredBookings.length === 0 && !loading">
+              <td colspan="8" class="py-12 text-center text-slate-400">
+                No bookings found matching criteria.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="totalPages > 1" class="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span>Page {{ currentPage + 1 }} of {{ totalPages }} ({{ totalElements }} total orders)</span>
+        <div class="flex items-center gap-2">
+          <button (click)="loadBookings(currentPage - 1)" [disabled]="currentPage === 0" class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">Previous</button>
+          <button (click)="loadBookings(currentPage + 1)" [disabled]="currentPage >= totalPages - 1" class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">Next</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ==================== ALL TICKETS TAB ==================== -->
+  <ng-container *ngIf="activeTab === 'tickets'">
+    <div class="p-4 rounded-2xl bg-[#0f1629] border border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between shadow-md">
+      <div class="relative w-full sm:w-96">
+        <input
+          type="text"
+          [(ngModel)]="ticketSearchTerm"
+          (ngModelChange)="applyTicketFilter()"
+          placeholder="Search ticket ID, holder, booking ref, or movie..."
+          class="w-full bg-[#1a2444]/60 text-slate-200 text-xs rounded-xl pl-9 pr-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500 placeholder-slate-500" />
+        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+
+      <div class="w-full sm:w-auto">
+        <select
+          [(ngModel)]="selectedTicketStatus"
+          (ngModelChange)="applyTicketFilter()"
+          class="w-full sm:w-auto bg-[#1a2444]/60 text-slate-300 text-xs rounded-xl px-4 py-2.5 border border-slate-700/60 focus:outline-none focus:border-blue-500">
+          <option value="">All Ticket Statuses</option>
+          <option *ngFor="let ts of ticketStatuses" [value]="ts">{{ ts }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-[#0f1629] border border-slate-800/80 shadow-md overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[#1a2444]/60 text-slate-400 uppercase font-bold tracking-wider border-b border-slate-800">
+            <tr>
+              <th class="py-3 px-4">Ticket</th>
+              <th class="py-3 px-4">Holder</th>
+              <th class="py-3 px-4">Movie &amp; Showtime</th>
+              <th class="py-3 px-4">Seat</th>
+              <th class="py-3 px-4">Price</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 text-slate-300">
+            <tr *ngFor="let t of filteredTickets" class="hover:bg-slate-800/30 transition-colors">
+              <td class="py-3 px-4">
+                <span class="font-mono font-bold text-blue-400">#{{ t.id }}</span>
+                <div class="text-[10px] text-slate-500 font-mono">{{ t.bookingReference }}</div>
+              </td>
+              <td class="py-3 px-4 font-semibold text-white">{{ t.holderName }}</td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-200">{{ t.movieTitle }}</div>
+                <div class="text-slate-400 text-[11px]">{{ t.screeningTime | date:'short' }}</div>
+              </td>
+              <td class="py-3 px-4">
+                <span class="font-mono font-bold text-amber-400">{{ t.rowLabel }}-{{ t.seatNumber }}</span>
+                <div class="text-[10px] text-slate-400">{{ t.seatType }}</div>
+              </td>
+              <td class="py-3 px-4 font-bold text-emerald-400">${{ t.price | number:'1.2-2' }}</td>
+              <td class="py-3 px-4">
+                <span [class]="'px-2.5 py-0.5 rounded-full text-[10px] font-bold ' + getStatusBadgeClass(t.status)">
+                  {{ t.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button
+                    *ngIf="t.status === 'ACTIVE'"
+                    (click)="verifyTicket(t.id)"
+                    [disabled]="actionLoading"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors font-medium">
+                    Verify
+                  </button>
+                  <button
+                    (click)="openEditTicketModal({ id: t.id, holderName: t.holderName, status: t.status })"
+                    class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors font-medium">
+                    Edit
+                  </button>
+                  <button
+                    *ngIf="t.status === 'ACTIVE'"
+                    (click)="cancelTicket(t.id)"
+                    class="px-2 py-1 rounded-lg bg-orange-500/10 text-orange-400 border border-orange-500/20 hover:bg-orange-500/20 transition-colors font-medium">
+                    Cancel
+                  </button>
+                  <button
+                    (click)="confirmDeleteTicket(t.id)"
+                    class="px-2 py-1 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 transition-colors font-medium">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredTickets.length === 0 && !loadingTickets">
+              <td colspan="7" class="py-12 text-center text-slate-400">No tickets found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="ticketTotalPages > 1" class="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span>Page {{ ticketPage + 1 }} of {{ ticketTotalPages }} ({{ ticketTotalElements }} total tickets)</span>
+        <div class="flex items-center gap-2">
+          <button (click)="loadTickets(ticketPage - 1)" [disabled]="ticketPage === 0" class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">Previous</button>
+          <button (click)="loadTickets(ticketPage + 1)" [disabled]="ticketPage >= ticketTotalPages - 1" class="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 text-slate-300">Next</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ==================== BOOKING DETAILS & TICKET VERIFY MODAL ==================== -->
   <div *ngIf="isDetailsModalOpen && selectedBooking" class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div (click)="closeDetailsModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
 
@@ -155,7 +276,7 @@
       <div class="flex items-center justify-between pb-4 border-b border-slate-800">
         <div>
           <span class="text-xs text-blue-400 font-mono">Reference #{{ selectedBooking.bookingReference }}</span>
-          <h2 class="text-lg font-bold text-white">Booking Details</h2>
+          <h2 class="text-lg font-bold text-white">Booking Details &amp; Ticket Actions</h2>
         </div>
         <button (click)="closeDetailsModal()" class="text-slate-400 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -172,7 +293,7 @@
         </div>
 
         <div class="p-3 rounded-xl bg-[#1a2444]/40 border border-slate-800">
-          <span class="text-slate-400">Movie & Screening</span>
+          <span class="text-slate-400">Movie &amp; Screening</span>
           <div class="font-bold text-white mt-0.5">{{ selectedBooking.movieTitle }}</div>
           <div class="text-blue-400">{{ selectedBooking.screeningTime | date:'medium' }}</div>
         </div>
@@ -184,7 +305,7 @@
         </div>
 
         <div class="p-3 rounded-xl bg-[#1a2444]/40 border border-slate-800">
-          <span class="text-slate-400">Payment & Status</span>
+          <span class="text-slate-400">Payment &amp; Status</span>
           <div class="font-bold text-emerald-400 text-sm mt-0.5">${{ selectedBooking.totalAmount | number:'1.2-2' }}</div>
           <span [class]="'inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ' + getStatusBadgeClass(selectedBooking.status)">
             {{ selectedBooking.status }}
@@ -192,33 +313,41 @@
         </div>
       </div>
 
-      <!-- Tickets breakdown -->
       <div class="mt-6">
-        <h3 class="text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Issued Tickets & NFT Seat Passes</h3>
+        <h3 class="text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Issued Tickets</h3>
         <div *ngIf="selectedBooking.tickets && selectedBooking.tickets.length > 0" class="space-y-2">
-          <div *ngFor="let t of selectedBooking.tickets" class="p-3 rounded-xl bg-[#1a2444]/60 border border-slate-700/60 flex items-center justify-between text-xs">
+          <div *ngFor="let t of selectedBooking.tickets" class="p-3 rounded-xl bg-[#1a2444]/60 border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-3">
               <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold">
                 {{ t.rowLabel }}{{ t.seatNumber }}
               </div>
               <div>
-                <span class="font-bold text-white">Row {{ t.rowLabel }}, Seat {{ t.seatNumber }}</span>
-                <span class="ml-2 text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700">
-                  {{ t.seatType }}
-                </span>
-                <div class="text-[11px] text-slate-400">Holder: {{ t.holderName }}</div>
+                <span class="font-bold text-white">Ticket #{{ t.id }} · Row {{ t.rowLabel }}, Seat {{ t.seatNumber }}</span>
+                <span class="ml-2 text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700">{{ t.seatType }}</span>
+                <div class="text-[11px] text-slate-400">Holder: {{ t.holderName }} · <span class="font-mono text-cyan-400">{{ t.status }}</span></div>
               </div>
             </div>
 
-            <div class="text-right">
-              <span class="font-bold text-white">${{ t.price | number:'1.2-2' }}</span>
-              <div class="text-[10px] font-mono text-cyan-400">{{ t.status }}</div>
+            <div class="flex items-center gap-1.5">
+              <button
+                *ngIf="t.status === 'ACTIVE'"
+                (click)="verifyTicket(t.id)"
+                [disabled]="actionLoading"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 font-semibold">
+                Verify
+              </button>
+              <button
+                (click)="openEditTicketModal({ id: t.id, holderName: t.holderName, status: t.status })"
+                class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 font-semibold">
+                Edit
+              </button>
+              <button
+                (click)="confirmDeleteTicket(t.id)"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 font-semibold">
+                Delete
+              </button>
             </div>
           </div>
-        </div>
-
-        <div *ngIf="!selectedBooking.tickets || selectedBooking.tickets.length === 0" class="p-4 rounded-xl bg-slate-800/30 text-center text-slate-400 text-xs">
-          General admission tickets registered under reference {{ selectedBooking.bookingReference }}.
         </div>
       </div>
 
@@ -230,17 +359,102 @@
     </div>
   </div>
 
-  <!-- Cancel Confirmation Modal -->
+  <!-- ==================== EDIT BOOKING MODAL ==================== -->
+  <div *ngIf="editBookingTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div (click)="closeEditBookingModal()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-md bg-[#0f1629] border border-amber-500/30 rounded-2xl p-6 shadow-2xl z-10">
+      <h3 class="text-base font-bold text-white mb-1">Modify Booking</h3>
+      <p class="text-xs text-slate-400 mb-4 font-mono">{{ editBookingTarget.bookingReference }}</p>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1.5">Booking Status</label>
+          <select [(ngModel)]="editBookingStatus" class="w-full bg-[#1a2444] text-white rounded-xl px-3 py-2.5 border border-slate-700">
+            <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1.5">Total Amount ($)</label>
+          <input type="number" step="0.01" [(ngModel)]="editBookingAmount" class="w-full bg-[#1a2444] text-white rounded-xl px-3 py-2.5 border border-slate-700" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button (click)="closeEditBookingModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+        <button (click)="saveBookingEdit()" [disabled]="actionLoading" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT TICKET MODAL ==================== -->
+  <div *ngIf="editTicketTarget" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div (click)="closeEditTicketModal()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-md bg-[#0f1629] border border-amber-500/30 rounded-2xl p-6 shadow-2xl z-10">
+      <h3 class="text-base font-bold text-white mb-1">Modify Ticket #{{ editTicketTarget.id }}</h3>
+
+      <div class="space-y-4 text-xs mt-4">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1.5">Holder Name</label>
+          <input type="text" [(ngModel)]="editTicketTarget.holderName" class="w-full bg-[#1a2444] text-white rounded-xl px-3 py-2.5 border border-slate-700" />
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1.5">Ticket Status</label>
+          <select [(ngModel)]="editTicketTarget.status" class="w-full bg-[#1a2444] text-white rounded-xl px-3 py-2.5 border border-slate-700">
+            <option *ngFor="let ts of ticketStatuses" [value]="ts">{{ ts }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button (click)="closeEditTicketModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+        <button (click)="saveTicketEdit()" [disabled]="actionLoading" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+          Save Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CANCEL BOOKING CONFIRM ==================== -->
   <div *ngIf="cancelConfirmBooking" class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div (click)="abortCancel()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
-    <div class="relative w-full max-w-sm bg-[#0f1629] border border-rose-500/30 rounded-2xl p-6 shadow-2xl z-10 text-center">
+    <div class="relative w-full max-w-sm bg-[#0f1629] border border-orange-500/30 rounded-2xl p-6 shadow-2xl z-10 text-center">
       <h3 class="text-sm font-bold text-white mb-2">Cancel Customer Booking?</h3>
       <p class="text-xs text-slate-400 mb-5">
         This will invalidate the tickets for <strong class="text-white">{{ cancelConfirmBooking.bookingReference }}</strong> and free the reserved seats.
       </p>
       <div class="flex justify-center gap-3">
         <button (click)="abortCancel()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Dismiss</button>
-        <button (click)="executeCancelBooking(cancelConfirmBooking.id)" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Confirm Cancel</button>
+        <button (click)="executeCancelBooking(cancelConfirmBooking.id)" class="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold">Confirm Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE BOOKING CONFIRM ==================== -->
+  <div *ngIf="deleteConfirmBooking" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div (click)="abortDeleteBooking()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-sm bg-[#0f1629] border border-rose-500/30 rounded-2xl p-6 shadow-2xl z-10 text-center">
+      <h3 class="text-sm font-bold text-white mb-2">Delete Booking Permanently?</h3>
+      <p class="text-xs text-slate-400 mb-5">
+        This will permanently delete <strong class="text-white">{{ deleteConfirmBooking.bookingReference }}</strong> and all its tickets.
+      </p>
+      <div class="flex justify-center gap-3">
+        <button (click)="abortDeleteBooking()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+        <button (click)="executeDeleteBooking(deleteConfirmBooking.id)" [disabled]="actionLoading" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Delete Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE TICKET CONFIRM ==================== -->
+  <div *ngIf="deleteConfirmTicketId" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div (click)="abortDeleteTicket()" class="fixed inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-sm bg-[#0f1629] border border-rose-500/30 rounded-2xl p-6 shadow-2xl z-10 text-center">
+      <h3 class="text-sm font-bold text-white mb-2">Delete Ticket #{{ deleteConfirmTicketId }}?</h3>
+      <p class="text-xs text-slate-400 mb-5">This ticket will be permanently removed from the system.</p>
+      <div class="flex justify-center gap-3">
+        <button (click)="abortDeleteTicket()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+        <button (click)="executeDeleteTicket()" [disabled]="actionLoading" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold">Delete Ticket</button>
       </div>
     </div>
   </div>

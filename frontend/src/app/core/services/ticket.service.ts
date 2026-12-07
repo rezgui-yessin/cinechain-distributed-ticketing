@@ -32,4 +32,20 @@ export class TicketService {
   getValidationHistory(): Observable<any[]> {
     return this.http.get<any[]>(`/api/validation/history`);
   }
+
+  getAdminTickets(page = 0, size = 20): Observable<any> {
+    return this.http.get<any>(`/api/admin/tickets?page=${page}&size=${size}`);
+  }
+
+  updateAdminTicket(id: number, data: { holderName?: string; status?: string }): Observable<Ticket> {
+    return this.http.put<Ticket>(`/api/admin/tickets/${id}`, data);
+  }
+
+  deleteAdminTicket(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/tickets/${id}`);
+  }
+
+  verifyAdminTicket(id: number): Observable<Ticket> {
+    return this.http.post<Ticket>(`/api/admin/tickets/${id}/verify`, {});
+  }
 }

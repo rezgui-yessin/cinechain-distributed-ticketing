@@ -38,4 +38,8 @@ public interface ResaleListingRepository extends JpaRepository<ResaleListing, Lo
     List<ResaleListing> findByBuyerId(@Param("buyerId") Long buyerId);
 
     Optional<ResaleListing> findByTicketIdAndStatus(Long ticketId, ResaleStatus status);
+
+    void deleteByTicketId(Long ticketId);
+
+    void deleteByTicketIdIn(List<Long> ticketIds);
 }

@@ -2,7 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MovieService } from '../../../core/services/movie.service';
+import { CinemaService } from '../../../core/services/cinema.service';
+import { MediaService } from '../../../core/services/media.service';
 import { Movie } from '../../../core/models/movie.model';
+import { Cinema } from '../../../core/models/cinema.model';
 
 @Component({
   selector: 'app-movie-management',
@@ -14,7 +17,11 @@ import { Movie } from '../../../core/models/movie.model';
 export class MovieManagementComponent implements OnInit {
   movies: Movie[] = [];
   filteredMovies: Movie[] = [];
+  cinemas: Cinema[] = [];
+  selectedCinemaIds: number[] = [];
   loading = true;
+  uploadingPoster = false;
+  uploadingTrailer = false;
   searchTerm = '';
   selectedGenre = '';
   selectedStatus = '';
@@ -32,12 +39,22 @@ export class MovieManagementComponent implements OnInit {
 
   constructor(
     private movieService: MovieService,
+    private cinemaService: CinemaService,
+    private mediaService: MediaService,
     private fb: FormBuilder
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadMovies();
+    this.loadCinemas();
+  }
+
+  loadCinemas(): void {
+    this.cinemaService.getCinemas().subscribe({
+      next: (data) => { this.cinemas = data || []; },
+      error: (err) => console.error('Error loading cinemas', err)
+    });
   }
 
   initForm(): void {
@@ -88,6 +105,7 @@ export class MovieManagementComponent implements OnInit {
   openCreateModal(): void {
     this.isEditing = false;
     this.currentMovieId = null;
+    this.selectedCinemaIds = [];
     this.initForm();
     this.errorMessage = '';
     this.isModalOpen = true;
@@ -97,6 +115,9 @@ export class MovieManagementComponent implements OnInit {
     this.isEditing = true;
     this.currentMovieId = movie.id;
     this.errorMessage = '';
+    this.selectedCinemaIds = movie.cinemaIds
+      ? [...movie.cinemaIds]
+      : (movie.cinemas ? movie.cinemas.map(c => c.id) : []);
     this.movieForm.patchValue({
       title: movie.title,
       description: movie.description,
@@ -117,13 +138,69 @@ export class MovieManagementComponent implements OnInit {
     this.currentMovieId = null;
   }
 
+  toggleCinema(cinemaId: number): void {
+    const idx = this.selectedCinemaIds.indexOf(cinemaId);
+    if (idx === -1) {
+      this.selectedCinemaIds.push(cinemaId);
+    } else {
+      this.selectedCinemaIds.splice(idx, 1);
+    }
+  }
+
+  isCinemaSelected(cinemaId: number): boolean {
+    return this.selectedCinemaIds.includes(cinemaId);
+  }
+
+  onPosterFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingPoster = true;
+    this.errorMessage = '';
+    this.mediaService.uploadMedia(file, 'movies').subscribe({
+      next: (res) => {
+        this.movieForm.patchValue({ posterUrl: res.secureUrl });
+        this.uploadingPoster = false;
+        this.showSuccess('Poster uploaded to Cloudinary!');
+      },
+      error: (err) => {
+        this.uploadingPoster = false;
+        this.errorMessage = err?.error?.message || 'Failed to upload poster to Cloudinary';
+      }
+    });
+    input.value = '';
+  }
+
+  onTrailerFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingTrailer = true;
+    this.errorMessage = '';
+    this.mediaService.uploadMedia(file, 'trailers').subscribe({
+      next: (res) => {
+        this.movieForm.patchValue({ trailerUrl: res.secureUrl });
+        this.uploadingTrailer = false;
+        this.showSuccess('Trailer video uploaded to Cloudinary!');
+      },
+      error: (err) => {
+        this.uploadingTrailer = false;
+        this.errorMessage = err?.error?.message || 'Failed to upload trailer video to Cloudinary';
+      }
+    });
+    input.value = '';
+  }
+
   saveMovie(): void {
     if (this.movieForm.invalid) {
       this.movieForm.markAllAsTouched();
       return;
     }
 
-    const payload = this.movieForm.value;
+    const payload = {
+      ...this.movieForm.value,
+      cinemaIds: this.selectedCinemaIds
+    };
 
     if (this.isEditing && this.currentMovieId) {
       this.movieService.updateMovie(this.currentMovieId, payload).subscribe({

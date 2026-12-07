@@ -10,4 +10,7 @@ export interface Movie {
   releaseDate: string;
   rating: number;
   status: 'NOW_SHOWING' | 'COMING_SOON' | 'ARCHIVED';
+  cinemaIds?: number[];
+  cinemaId?: number;
+  cinemas?: { id: number; name: string; city: string }[];
 }

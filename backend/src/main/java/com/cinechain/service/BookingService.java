@@ -12,6 +12,7 @@ import com.cinechain.enums.TicketStatus;
 import com.cinechain.enums.TransactionType;
 import com.cinechain.exception.ResourceNotFoundException;
 import com.cinechain.exception.SeatAlreadyBookedException;
+import com.cinechain.exception.UnauthorizedException;
 import com.cinechain.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,8 @@ public class BookingService {
     private final SeatRepository seatRepository;
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
+    private final ResaleListingRepository resaleListingRepository;
+    private final TicketNftStubRepository ticketNftStubRepository;
     private final QrCodeService qrCodeService;
     private final BlockchainService blockchainService;
     private final ObjectMapper objectMapper;
@@ -204,5 +207,85 @@ public class BookingService {
     public Page<BookingDto> getAllBookings(Pageable pageable) {
         return bookingRepository.findAll(pageable)
                 .map(b -> BookingDto.from(b, b.getTickets().stream().map(TicketSummaryDto::from).toList()));
+    }
+
+    @Transactional
+    public BookingDto cancelBooking(Long id, Long userId, boolean isAdmin) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
+
+        if (!isAdmin && !booking.getCustomer().getId().equals(userId)) {
+            throw new UnauthorizedException("You are not authorized to cancel this booking");
+        }
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        for (Ticket ticket : booking.getTickets()) {
+            if (ticket.getStatus() == TicketStatus.ACTIVE) {
+                ticket.setStatus(TicketStatus.CANCELLED);
+                ticketRepository.save(ticket);
+                blockchainService.recordTransaction(
+                        ticket.getId(),
+                        booking.getId(),
+                        TransactionType.TICKET_CANCELLED,
+                        "{\"ticketId\":" + ticket.getId() + ",\"status\":\"CANCELLED\"}"
+                );
+                try {
+                    Seat seat = ticket.getSeat();
+                    wsPublisher.publishSeatReleased(SeatUpdatePayload.builder()
+                            .screeningId(booking.getScreening().getId())
+                            .seatId(seat.getId())
+                            .rowLabel(seat.getRowLabel())
+                            .seatNumber(seat.getSeatNumber())
+                            .seatType(seat.getSeatType() != null ? seat.getSeatType().name() : "STANDARD")
+                            .available(true)
+                            .build());
+                } catch (Exception ex) {
+                    log.warn("Failed to broadcast seat release for ticket {}: {}", ticket.getId(), ex.getMessage());
+                }
+            }
+        }
+
+        Booking saved = bookingRepository.save(booking);
+        List<TicketSummaryDto> summaries = saved.getTickets().stream().map(TicketSummaryDto::from).toList();
+        return BookingDto.from(saved, summaries);
+    }
+
+    @Transactional
+    public BookingDto updateBooking(Long id, BookingStatus status, BigDecimal totalAmount) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
+
+        if (status != null) {
+            booking.setStatus(status);
+            if (status == BookingStatus.CANCELLED) {
+                for (Ticket ticket : booking.getTickets()) {
+                    if (ticket.getStatus() == TicketStatus.ACTIVE) {
+                        ticket.setStatus(TicketStatus.CANCELLED);
+                        ticketRepository.save(ticket);
+                    }
+                }
+            }
+        }
+        if (totalAmount != null) {
+            booking.setTotalAmount(totalAmount);
+        }
+
+        Booking saved = bookingRepository.save(booking);
+        List<TicketSummaryDto> summaries = saved.getTickets().stream().map(TicketSummaryDto::from).toList();
+        return BookingDto.from(saved, summaries);
+    }
+
+    @Transactional
+    public void deleteBooking(Long id) {
+        Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
+
+        List<Long> ticketIds = booking.getTickets().stream().map(Ticket::getId).toList();
+        if (!ticketIds.isEmpty()) {
+            resaleListingRepository.deleteByTicketIdIn(ticketIds);
+            ticketNftStubRepository.deleteByTicketIdIn(ticketIds);
+        }
+
+        bookingRepository.delete(booking);
     }
 }

@@ -21,4 +21,8 @@ public class CinemaRequest {
     private String email;
 
     private String imageUrl;
+
+    private String defaultHallName;
+
+    private Integer seatCapacity;
 }

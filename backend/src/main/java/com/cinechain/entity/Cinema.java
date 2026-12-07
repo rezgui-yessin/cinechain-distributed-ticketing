@@ -30,6 +30,7 @@ public class Cinema {
 
     private String email;
 
+    @Column(columnDefinition = "TEXT")
     private String imageUrl;
 
     @Column(updatable = false)

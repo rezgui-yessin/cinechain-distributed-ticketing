@@ -1,5 +1,6 @@
 package com.cinechain.dto.movie;
 
+import com.cinechain.entity.Cinema;
 import com.cinechain.entity.Movie;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,6 +9,8 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 
 @Data
 @Builder
@@ -25,10 +28,32 @@ public class MovieDto {
     private LocalDate releaseDate;
     private Double rating;
     private String status;
+    private List<Long> cinemaIds;
+    private List<CinemaSummary> cinemas;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CinemaSummary {
+        private Long id;
+        private String name;
+        private String city;
+    }
+
     public static MovieDto from(Movie movie) {
+        List<CinemaSummary> cinemaList = movie.getCinemas() == null
+                ? Collections.emptyList()
+                : movie.getCinemas().stream()
+                    .map(c -> CinemaSummary.builder()
+                            .id(c.getId())
+                            .name(c.getName())
+                            .city(c.getCity())
+                            .build())
+                    .toList();
+
         return MovieDto.builder()
                 .id(movie.getId())
                 .title(movie.getTitle())
@@ -41,6 +66,8 @@ public class MovieDto {
                 .releaseDate(movie.getReleaseDate())
                 .rating(movie.getRating())
                 .status(movie.getStatus())
+                .cinemaIds(cinemaList.stream().map(CinemaSummary::getId).toList())
+                .cinemas(cinemaList)
                 .createdAt(movie.getCreatedAt())
                 .updatedAt(movie.getUpdatedAt())
                 .build();

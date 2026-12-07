@@ -250,6 +250,49 @@ export class MyTicketsComponent implements OnInit {
     window.print();
   }
 
+  downloadQrImage(ticket: Ticket): void {
+    if (!ticket?.qrCode) return;
+
+    const fileName = `cinechain-ticket-${ticket.id}-qr.png`;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    img.onload = () => {
+      try {
+        const padding = 24;
+        const canvas = document.createElement('canvas');
+        canvas.width = (img.naturalWidth || 240) + padding * 2;
+        canvas.height = (img.naturalHeight || 240) + padding * 2;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, padding, padding);
+          this.triggerFileDownload(canvas.toDataURL('image/png'), fileName);
+          return;
+        }
+      } catch {
+        // Fallback below if canvas is tainted
+      }
+      this.triggerFileDownload(ticket.qrCode!, fileName);
+    };
+
+    img.onerror = () => {
+      this.triggerFileDownload(ticket.qrCode!, fileName);
+    };
+
+    img.src = ticket.qrCode;
+  }
+
+  private triggerFileDownload(href: string, fileName: string): void {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   formatDate(dateStr?: string): string {
     if (!dateStr) return 'TBA';
     try {

@@ -5,6 +5,8 @@ import lombok.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "movies")
@@ -30,8 +32,10 @@ public class Movie {
 
     private Integer durationMinutes;
 
+    @Column(columnDefinition = "TEXT")
     private String posterUrl;
 
+    @Column(columnDefinition = "TEXT")
     private String trailerUrl;
 
     private LocalDate releaseDate;
@@ -41,6 +45,15 @@ public class Movie {
     @Column(nullable = false)
     @Builder.Default
     private String status = "NOW_SHOWING";
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "movie_cinemas",
+            joinColumns = @JoinColumn(name = "movie_id"),
+            inverseJoinColumns = @JoinColumn(name = "cinema_id")
+    )
+    @Builder.Default
+    private Set<Cinema> cinemas = new HashSet<>();
 
     @Column(updatable = false)
     private LocalDateTime createdAt;

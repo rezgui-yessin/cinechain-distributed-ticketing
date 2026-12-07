@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { CinemaService } from '../../../core/services/cinema.service';
+import { MediaService } from '../../../core/services/media.service';
 import { Cinema } from '../../../core/models/cinema.model';
 
 @Component({
@@ -23,11 +24,13 @@ export class CinemaManagementComponent implements OnInit {
   currentCinemaId: number | null = null;
   cinemaForm!: FormGroup;
   deleteConfirmId: number | null = null;
+  uploadingImage = false;
   errorMessage = '';
   successMessage = '';
 
   constructor(
     private cinemaService: CinemaService,
+    private mediaService: MediaService,
     private fb: FormBuilder
   ) {}
 
@@ -43,7 +46,9 @@ export class CinemaManagementComponent implements OnInit {
       city: ['', [Validators.required]],
       phone: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
-      imageUrl: ['']
+      imageUrl: [''],
+      defaultHallName: ['Hall 1 - Main'],
+      seatCapacity: [80, [Validators.min(8), Validators.max(200)]]
     });
   }
 
@@ -101,6 +106,26 @@ export class CinemaManagementComponent implements OnInit {
   closeModal(): void {
     this.isModalOpen = false;
     this.currentCinemaId = null;
+  }
+
+  onImageFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingImage = true;
+    this.errorMessage = '';
+    this.mediaService.uploadMedia(file, 'cinemas').subscribe({
+      next: (res) => {
+        this.cinemaForm.patchValue({ imageUrl: res.secureUrl });
+        this.uploadingImage = false;
+        this.showSuccess('Cinema image uploaded to Cloudinary!');
+      },
+      error: (err) => {
+        this.uploadingImage = false;
+        this.errorMessage = err?.error?.message || 'Failed to upload image to Cloudinary';
+      }
+    });
+    input.value = '';
   }
 
   saveCinema(): void {

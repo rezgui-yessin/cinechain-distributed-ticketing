@@ -21,9 +21,9 @@ public class CloudinaryService {
     private final Cloudinary cloudinary;
 
     /**
-     * Upload a MultipartFile to Cloudinary in a designated folder.
+     * Upload an image or video MultipartFile to Cloudinary in a designated folder.
      */
-    public CloudinaryUploadResponse uploadImage(MultipartFile file, String folder) {
+    public CloudinaryUploadResponse uploadMedia(MultipartFile file, String folder) {
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Uploaded file cannot be empty");
         }
@@ -32,27 +32,34 @@ public class CloudinaryService {
 
         try {
             String originalName = file.getOriginalFilename();
-            String baseName = originalName != null ? originalName.replaceAll("[^a-zA-Z0-9.-]", "_") : "img";
+            String baseName = originalName != null ? originalName.replaceAll("[^a-zA-Z0-9_-]", "_") : "media";
+            if (baseName.length() > 40) {
+                baseName = baseName.substring(0, 40);
+            }
             String publicId = UUID.randomUUID().toString().substring(0, 8) + "_" + baseName;
 
             Map<String, Object> uploadParams = ObjectUtils.asMap(
                     "folder", targetFolder,
                     "public_id", publicId,
                     "overwrite", true,
-                    "resource_type", "image"
+                    "resource_type", "auto"
             );
 
             @SuppressWarnings("unchecked")
             Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), uploadParams);
 
-            log.info("Uploaded image to Cloudinary: publicId={}, secureUrl={}",
-                    uploadResult.get("public_id"), uploadResult.get("secure_url"));
+            log.info("Uploaded media ({}) to Cloudinary: publicId={}, secureUrl={}",
+                    uploadResult.get("resource_type"), uploadResult.get("public_id"), uploadResult.get("secure_url"));
 
             return mapUploadResult(uploadResult, targetFolder);
         } catch (IOException e) {
             log.error("Cloudinary upload failed: {}", e.getMessage(), e);
-            throw new BadRequestException("Failed to upload image to Cloudinary: " + e.getMessage());
+            throw new BadRequestException("Failed to upload media to Cloudinary: " + e.getMessage());
         }
+    }
+
+    public CloudinaryUploadResponse uploadImage(MultipartFile file, String folder) {
+        return uploadMedia(file, folder);
     }
 
     /**
@@ -91,18 +98,23 @@ public class CloudinaryService {
      * Delete an image from Cloudinary by its publicId.
      */
     public Map<String, Object> deleteImage(String publicId) {
+        return deleteMedia(publicId, "image");
+    }
+
+    public Map<String, Object> deleteMedia(String publicId, String resourceType) {
         if (publicId == null || publicId.isBlank()) {
             throw new BadRequestException("Public ID cannot be blank");
         }
 
         try {
+            String type = (resourceType == null || resourceType.isBlank()) ? "image" : resourceType;
             @SuppressWarnings("unchecked")
-            Map<String, Object> result = cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
-            log.info("Deleted image from Cloudinary: publicId={}, result={}", publicId, result.get("result"));
+            Map<String, Object> result = cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("resource_type", type));
+            log.info("Deleted {} from Cloudinary: publicId={}, result={}", type, publicId, result.get("result"));
             return result;
         } catch (IOException e) {
             log.error("Cloudinary delete failed: {}", e.getMessage(), e);
-            throw new BadRequestException("Failed to delete image from Cloudinary: " + e.getMessage());
+            throw new BadRequestException("Failed to delete media from Cloudinary: " + e.getMessage());
         }
     }
 

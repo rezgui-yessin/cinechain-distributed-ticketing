@@ -32,4 +32,12 @@ export class BookingService {
   cancelBooking(id: number): Observable<Booking> {
     return this.http.post<Booking>(`${this.API_URL}/${id}/cancel`, {});
   }
+
+  updateAdminBooking(id: number, data: { status?: string; totalAmount?: number }): Observable<Booking> {
+    return this.http.put<Booking>(`/api/admin/bookings/${id}`, data);
+  }
+
+  deleteAdminBooking(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/bookings/${id}`);
+  }
 }

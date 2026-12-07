@@ -18,4 +18,8 @@ public interface TicketNftStubRepository extends JpaRepository<TicketNftStub, Lo
     Optional<TicketNftStub> findByTicketId(Long ticketId);
 
     Optional<TicketNftStub> findByTokenId(String tokenId);
+
+    void deleteByTicketId(Long ticketId);
+
+    void deleteByTicketIdIn(List<Long> ticketIds);
 }
