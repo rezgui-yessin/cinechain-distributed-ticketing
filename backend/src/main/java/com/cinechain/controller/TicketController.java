@@ -21,7 +21,7 @@ public class TicketController {
     private final TicketService ticketService;
 
     @PreAuthorize("hasRole('CUSTOMER')")
-    @GetMapping("/api/customer/tickets")
+    @GetMapping({"/api/customer/tickets", "/api/tickets/my"})
     public ResponseEntity<List<TicketDto>> getCustomerTickets(@AuthenticationPrincipal User currentUser) {
         return ResponseEntity.ok(ticketService.getMyTickets(currentUser.getId()));
     }

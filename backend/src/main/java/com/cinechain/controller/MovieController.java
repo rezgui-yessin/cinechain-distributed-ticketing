@@ -42,6 +42,11 @@ public class MovieController {
         return ResponseEntity.ok(movieService.getMovieById(id));
     }
 
+    @GetMapping("/api/movies/all")
+    public ResponseEntity<List<MovieDto>> getAllMoviesList() {
+        return ResponseEntity.ok(movieService.getAllMovies(null, null, null, PageRequest.of(0, 200, Sort.by(Sort.Direction.DESC, "id"))).getContent());
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/api/movies")
     public ResponseEntity<MovieDto> createMovie(@Valid @RequestBody MovieRequest request) {

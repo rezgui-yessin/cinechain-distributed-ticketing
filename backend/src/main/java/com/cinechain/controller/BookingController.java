@@ -7,6 +7,8 @@ import com.cinechain.exception.UnauthorizedException;
 import com.cinechain.service.BookingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,6 +32,13 @@ public class BookingController {
             @AuthenticationPrincipal User currentUser
     ) {
         return new ResponseEntity<>(bookingService.createBooking(request, currentUser.getId()), HttpStatus.CREATED);
+    }
+
+    @PreAuthorize("hasRole('CUSTOMER')")
+    @GetMapping("/api/bookings/my")
+    public ResponseEntity<List<BookingDto>> getMyBookings(@AuthenticationPrincipal User currentUser) {
+        PageRequest pageRequest = PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return ResponseEntity.ok(bookingService.getBookingsByCustomer(currentUser.getId(), pageRequest).getContent());
     }
 
     @PreAuthorize("hasRole('CUSTOMER')")
