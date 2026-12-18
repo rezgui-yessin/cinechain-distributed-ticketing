@@ -67,10 +67,7 @@ public class BookingService {
             }
 
             // Check if already booked for this screening
-            boolean alreadyBooked = ticketRepository.findAll().stream()
-                    .anyMatch(t -> t.getBooking().getScreening().getId().equals(screening.getId())
-                            && t.getSeat().getId().equals(seat.getId())
-                            && t.getStatus() != TicketStatus.CANCELLED);
+            boolean alreadyBooked = ticketRepository.existsActiveByScreeningAndSeat(screening.getId(), seat.getId());
 
             if (alreadyBooked) {
                 throw new SeatAlreadyBookedException("Seat " + seat.getRowLabel() + seat.getSeatNumber() + " is already booked for this screening");

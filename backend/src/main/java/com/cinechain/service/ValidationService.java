@@ -45,6 +45,10 @@ public class ValidationService {
             throw new IllegalArgumentException("Ticket has expired because the event has already ended");
         }
 
+        if (ticket.getStatus() == TicketStatus.LISTED_FOR_RESALE) {
+            throw new IllegalArgumentException("Ticket is currently listed for resale and cannot be validated until delisted or sold");
+        }
+
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startTime = ticket.getBooking().getScreening().getStartTime();
         LocalDateTime endTime = ticket.getBooking().getScreening().getEndTime();
