@@ -14,6 +14,7 @@ import { Seat } from '../../../core/models/cinema.model';
 interface SeatLayoutItem extends Seat {
   selected?: boolean;
   booked?: boolean;
+  status?: string;
 }
 
 @Component({
@@ -33,6 +34,8 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
   errorMessage = '';
   loading = true;
   private wsSubscription?: Subscription;
+  private readonly clientSessionId = 'sess-' + Math.random().toString(36).slice(2) + '-' + Date.now();
+  private selfHeldSeatIds = new Set<number>();
 
   constructor(
     private route: ActivatedRoute,
@@ -60,6 +63,11 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
     if (this.wsSubscription) {
       this.wsSubscription.unsubscribe();
     }
+    if (!this.submitting && this.selectedSeats.length > 0 && this.screeningId) {
+      for (const s of this.selectedSeats) {
+        this.screeningService.releaseSeat(this.screeningId, s.id, this.clientSessionId).subscribe({ error: () => {} });
+      }
+    }
   }
 
   private listenToLiveSeatUpdates(): void {
@@ -72,9 +80,11 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
 
         const targetSeat = row.find(s => s.seatNumber === update.seatNumber || s.id === update.seatId);
         if (targetSeat) {
+          if (!update.available && this.selfHeldSeatIds.has(targetSeat.id)) {
+            return;
+          }
           targetSeat.available = update.available;
           targetSeat.booked = !update.available;
-          // If the seat was selected by this user but somebody else booked it first:
           if (!update.available && targetSeat.selected) {
             targetSeat.selected = false;
             this.selectedSeats = this.selectedSeats.filter(s => s.id !== targetSeat.id);
@@ -113,7 +123,7 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
   }
 
   loadSeats(): void {
-    this.screeningService.getAvailableSeats(this.screeningId).subscribe({
+    this.screeningService.getAvailableSeats(this.screeningId, this.clientSessionId).subscribe({
       next: (seats) => {
         this.buildSeatMap(seats);
         this.loading = false;
@@ -149,6 +159,9 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
   buildSeatMap(seats: SeatLayoutItem[]): void {
     this.seatsByRow = {};
     seats.forEach(s => {
+      const isBooked = s.status === 'BOOKED' || s.status === 'MAINTENANCE' || s.booked === true || s.available === false;
+      s.booked = isBooked;
+      s.available = !isBooked;
       if (!this.seatsByRow[s.rowLabel]) {
         this.seatsByRow[s.rowLabel] = [];
       }
@@ -163,8 +176,21 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
     seat.selected = !seat.selected;
     if (seat.selected) {
       this.selectedSeats.push(seat);
+      this.selfHeldSeatIds.add(seat.id);
+      this.screeningService.holdSeat(this.screeningId, seat.id, this.clientSessionId).subscribe({
+        error: () => {
+          seat.selected = false;
+          seat.booked = true;
+          seat.available = false;
+          this.selfHeldSeatIds.delete(seat.id);
+          this.selectedSeats = this.selectedSeats.filter(s => s.id !== seat.id);
+          this.errorMessage = `Seat ${seat.rowLabel}${seat.seatNumber} is already occupied.`;
+        }
+      });
     } else {
+      this.selfHeldSeatIds.delete(seat.id);
       this.selectedSeats = this.selectedSeats.filter(s => s.id !== seat.id);
+      this.screeningService.releaseSeat(this.screeningId, seat.id, this.clientSessionId).subscribe({ error: () => {} });
     }
   }
 
@@ -205,19 +231,17 @@ export class SeatSelectionComponent implements OnInit, OnDestroy {
 
     this.bookingService.createBooking(req).subscribe({
       next: (booking) => {
+        this.selfHeldSeatIds.clear();
+        this.selectedSeats = [];
         this.submitting = false;
-        this.router.navigate(['/booking-confirm', booking.id || 999]);
+        this.router.navigate(['/booking-confirm', booking.id]);
       },
       error: (err) => {
         this.submitting = false;
-        // Even if mock backend, allow smooth flow:
-        this.router.navigate(['/booking-confirm', 999], {
-          queryParams: {
-            screening: this.screening?.movieTitle,
-            seats: this.selectedSeats.map(s => `${s.rowLabel}${s.seatNumber}`).join(', '),
-            total: this.totalPrice
-          }
-        });
+        this.errorMessage = err.error?.message || 'Selected seat(s) are no longer available. Please choose another seat.';
+        this.selectedSeats = [];
+        this.selfHeldSeatIds.clear();
+        this.loadSeats();
       }
     });
   }

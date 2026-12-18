@@ -42,6 +42,7 @@ public class BookingService {
     private final BlockchainService blockchainService;
     private final ObjectMapper objectMapper;
     private final WebSocketPublisher wsPublisher;
+    private final SeatHoldService seatHoldService;
 
     @Transactional
     public BookingDto createBooking(BookingRequest request, Long customerId) {
@@ -67,10 +68,7 @@ public class BookingService {
             }
 
             // Check if already booked for this screening
-            boolean alreadyBooked = ticketRepository.findAll().stream()
-                    .anyMatch(t -> t.getBooking().getScreening().getId().equals(screening.getId())
-                            && t.getSeat().getId().equals(seat.getId())
-                            && t.getStatus() != TicketStatus.CANCELLED);
+            boolean alreadyBooked = ticketRepository.existsActiveByScreeningAndSeat(screening.getId(), seat.getId());
 
             if (alreadyBooked) {
                 throw new SeatAlreadyBookedException("Seat " + seat.getRowLabel() + seat.getSeatNumber() + " is already booked for this screening");
@@ -147,6 +145,7 @@ public class BookingService {
         try {
             // A. Broadcast seat booking updates for this screening
             for (Seat seat : lockedSeats) {
+                seatHoldService.clearHoldOnBooked(screening.getId(), seat.getId());
                 wsPublisher.publishSeatBooked(SeatUpdatePayload.builder()
                         .screeningId(screening.getId())
                         .seatId(seat.getId())

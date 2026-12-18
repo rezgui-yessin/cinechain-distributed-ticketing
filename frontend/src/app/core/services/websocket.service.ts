@@ -106,8 +106,13 @@ export class WebSocketService implements OnDestroy {
     if (this.isConnected || this.socket) return;
 
     try {
-      const wsUrl = window.location.hostname === 'localhost'
-        ? 'ws://localhost:8080/ws-native'
+      const isLocal = window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.startsWith('192.168.') ||
+        window.location.hostname.startsWith('10.');
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = isLocal
+        ? `${protocol}//${window.location.host}/ws-native`
         : 'wss://cinechain-backend-production.up.railway.app/ws-native';
       this.socket = new WebSocket(wsUrl);
 

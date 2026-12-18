@@ -1,8 +1,32 @@
 <div class="p-6 space-y-6">
   <!-- Header -->
-  <div>
-    <h1 class="text-2xl font-bold text-white">Blockchain Transactions</h1>
-    <p class="text-gray-400 mt-1">Monitor all on-chain ticket lifecycle events</p>
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Blockchain Transactions</h1>
+      <p class="text-gray-400 mt-1">Monitor all on-chain ticket lifecycle events</p>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      @if (verificationResult) {
+        <span [class]="verificationResult.valid
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 text-red-300 border border-red-500/30 flex items-center gap-1.5'">
+          {{ verificationResult.valid ? '✓' : '✕' }} {{ verificationResult.message }}
+          <span class="opacity-75">({{ verificationResult.totalBlocks }} blocks)</span>
+        </span>
+      }
+      <button type="button"
+              (click)="verifyChain()"
+              [disabled]="verifying"
+              class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-semibold text-sm transition-colors flex items-center gap-2">
+        @if (verifying) {
+          <span class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
+          Verifying...
+        } @else {
+          <span>Verify Chain</span>
+        }
+      </button>
+    </div>
   </div>
 
   <!-- Stats Row -->

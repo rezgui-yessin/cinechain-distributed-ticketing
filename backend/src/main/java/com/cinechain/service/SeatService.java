@@ -19,6 +19,7 @@ public class SeatService {
 
     private final SeatRepository seatRepository;
     private final ScreeningRepository screeningRepository;
+    private final SeatHoldService seatHoldService;
 
     public List<SeatDto> getByHallId(Long hallId) {
         return seatRepository.findByHallId(hallId).stream()
@@ -27,6 +28,10 @@ public class SeatService {
     }
 
     public List<SeatDto> getAvailableSeats(Long screeningId) {
+        return getAvailableSeats(screeningId, null);
+    }
+
+    public List<SeatDto> getAvailableSeats(Long screeningId, String sessionId) {
         var screening = screeningRepository.findById(screeningId)
                 .orElseThrow(() -> new ResourceNotFoundException("Screening not found with id: " + screeningId));
 
@@ -37,7 +42,9 @@ public class SeatService {
 
         return allSeats.stream()
                 .map(seat -> {
-                    SeatStatus status = availableIds.contains(seat.getId()) ? SeatStatus.AVAILABLE : SeatStatus.BOOKED;
+                    boolean isAvailable = availableIds.contains(seat.getId())
+                            && !seatHoldService.isHeldByOther(screeningId, seat.getId(), sessionId);
+                    SeatStatus status = isAvailable ? SeatStatus.AVAILABLE : SeatStatus.BOOKED;
                     return SeatDto.from(seat, status);
                 })
                 .toList();

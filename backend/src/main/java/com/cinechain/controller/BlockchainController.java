@@ -1,5 +1,6 @@
 package com.cinechain.controller;
 
+import com.cinechain.dto.blockchain.ChainVerificationResult;
 import com.cinechain.entity.BlockchainTransaction;
 import com.cinechain.service.BlockchainService;
 import lombok.RequiredArgsConstructor;
@@ -34,5 +35,11 @@ public class BlockchainController {
     @GetMapping({"/transactions/{ticketId}", "/tickets/{ticketId}"})
     public ResponseEntity<List<BlockchainTransaction>> getTransactionsByTicket(@PathVariable Long ticketId) {
         return ResponseEntity.ok(blockchainService.getTransactionsByTicket(ticketId));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/verify")
+    public ResponseEntity<ChainVerificationResult> verifyChain() {
+        return ResponseEntity.ok(blockchainService.verifyChain());
     }
 }

@@ -67,6 +67,18 @@ export class CustomerProfileComponent implements OnInit {
         lastName: this.currentUser.lastName,
         email: this.currentUser.email
       });
+      this.authService.getProfile().subscribe({
+        next: (profile) => {
+          this.profileForm.patchValue({
+            firstName: profile.firstName ?? this.currentUser?.firstName,
+            lastName: profile.lastName ?? this.currentUser?.lastName,
+            email: profile.email ?? this.currentUser?.email,
+            phone: profile.phone ?? '',
+            preferredCinema: profile.preferredCinema ?? this.profileForm.get('preferredCinema')?.value
+          });
+        },
+        error: () => {}
+      });
     }
 
     this.loadCinemas();
@@ -112,21 +124,23 @@ export class CustomerProfileComponent implements OnInit {
     this.profileSuccess = '';
     this.profileError = '';
 
-    // Update in local storage
-    setTimeout(() => {
-      this.savingProfile = false;
-      if (this.currentUser) {
-        const updated = {
-          ...this.currentUser,
-          firstName: this.profileForm.value.firstName,
-          lastName: this.profileForm.value.lastName
-        };
-        localStorage.setItem('cinechain_user', JSON.stringify(updated));
-        this.currentUser = updated;
+    this.authService.updateProfile({
+      firstName: this.profileForm.value.firstName,
+      lastName: this.profileForm.value.lastName,
+      phone: this.profileForm.value.phone,
+      preferredCinema: this.profileForm.value.preferredCinema
+    }).subscribe({
+      next: () => {
+        this.savingProfile = false;
+        this.currentUser = this.authService.getCurrentUser();
+        this.profileSuccess = 'Profile information updated successfully!';
+        setTimeout(() => (this.profileSuccess = ''), 4000);
+      },
+      error: (err) => {
+        this.savingProfile = false;
+        this.profileError = err.error?.message || 'Failed to update profile.';
       }
-      this.profileSuccess = 'Profile information updated successfully!';
-      setTimeout(() => (this.profileSuccess = ''), 4000);
-    }, 600);
+    });
   }
 
   onSavePassword(): void {
@@ -139,12 +153,21 @@ export class CustomerProfileComponent implements OnInit {
     this.passwordSuccess = '';
     this.passwordError = '';
 
-    setTimeout(() => {
-      this.savingPassword = false;
-      this.passwordSuccess = 'Your password has been changed securely.';
-      this.passwordForm.reset();
-      setTimeout(() => (this.passwordSuccess = ''), 4000);
-    }, 700);
+    this.authService.changePassword({
+      currentPassword: this.passwordForm.value.currentPassword,
+      newPassword: this.passwordForm.value.newPassword
+    }).subscribe({
+      next: () => {
+        this.savingPassword = false;
+        this.passwordSuccess = 'Your password has been changed securely.';
+        this.passwordForm.reset();
+        setTimeout(() => (this.passwordSuccess = ''), 4000);
+      },
+      error: (err) => {
+        this.savingPassword = false;
+        this.passwordError = err.error?.message || 'Failed to change password.';
+      }
+    });
   }
 
   getUserInitials(): string {

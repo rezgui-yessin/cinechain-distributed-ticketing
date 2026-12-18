@@ -23,4 +23,18 @@ export class BlockchainService {
   getStats(): Observable<any> {
     return this.http.get<any>(`${this.API_URL}/stats`);
   }
+
+  verifyChain(): Observable<ChainVerificationResult> {
+    return this.http.get<ChainVerificationResult>(`${this.API_URL}/verify`);
+  }
+}
+
+export interface ChainVerificationResult {
+  valid: boolean;
+  totalBlocks: number;
+  chainedBlocks: number;
+  legacyBlocks: number;
+  tamperedBlockIds: number[];
+  message: string;
+  verifiedAt: string;
 }

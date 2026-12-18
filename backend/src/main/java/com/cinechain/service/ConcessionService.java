@@ -65,6 +65,10 @@ public class ConcessionService {
         if (request.getTicketId() != null) {
             Ticket ticket = ticketRepository.findById(request.getTicketId())
                     .orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + request.getTicketId()));
+            boolean isAdmin = user.getRole() == com.cinechain.enums.Role.ADMIN;
+            if (!isAdmin && !ticket.getBooking().getCustomer().getId().equals(user.getId())) {
+                throw new com.cinechain.exception.UnauthorizedException("You can only order concessions for your own ticket");
+            }
             if (ticket.getSeat() != null) {
                 seatLabel = "Row " + ticket.getSeat().getRowLabel() + ", Seat " + ticket.getSeat().getSeatNumber();
                 if (ticket.getSeat().getHall() != null) {

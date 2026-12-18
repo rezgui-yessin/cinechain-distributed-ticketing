@@ -49,4 +49,10 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     @Query("SELECT t FROM Ticket t WHERE t.status = 'ACTIVE' AND t.booking.screening.endTime < :now")
     List<Ticket> findActiveTicketsWithScreeningEnded(@Param("now") java.time.LocalDateTime now);
+
+    @Query("SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Ticket t " +
+            "WHERE t.booking.screening.id = :screeningId " +
+            "AND t.seat.id = :seatId " +
+            "AND t.status <> 'CANCELLED'")
+    boolean existsActiveByScreeningAndSeat(@Param("screeningId") Long screeningId, @Param("seatId") Long seatId);
 }

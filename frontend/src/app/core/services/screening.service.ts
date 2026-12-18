@@ -35,8 +35,20 @@ export class ScreeningService {
     return this.http.delete<void>(`${this.ADMIN_URL}/${id}`);
   }
 
-  getAvailableSeats(screeningId: number): Observable<Seat[]> {
-    return this.http.get<Seat[]>(`${this.API_URL}/${screeningId}/seats`);
+  getAvailableSeats(screeningId: number, sessionId?: string): Observable<Seat[]> {
+    let params = new HttpParams();
+    if (sessionId) params = params.set('sessionId', sessionId);
+    return this.http.get<Seat[]>(`${this.API_URL}/${screeningId}/seats`, { params });
+  }
+
+  holdSeat(screeningId: number, seatId: number, sessionId: string): Observable<any> {
+    const params = new HttpParams().set('sessionId', sessionId);
+    return this.http.post(`${this.API_URL}/${screeningId}/seats/${seatId}/hold`, {}, { params });
+  }
+
+  releaseSeat(screeningId: number, seatId: number, sessionId: string): Observable<any> {
+    const params = new HttpParams().set('sessionId', sessionId);
+    return this.http.delete(`${this.API_URL}/${screeningId}/seats/${seatId}/hold`, { params });
   }
 
   getAdminScreenings(page = 0, size = 50): Observable<any> {

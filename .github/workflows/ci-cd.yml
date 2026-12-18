@@ -15,7 +15,7 @@ jobs:
   # JOB 1: Backend (Spring Boot + Java 21)
   # ==========================================
   backend-build-test:
-    name: ☕ Backend Build & Test
+    name: Backend Build & Test
     runs-on: ubuntu-latest
 
     services:
@@ -28,7 +28,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U cinechain -d cinechain"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -44,22 +44,22 @@ jobs:
           --health-retries 5
 
     steps:
-      - name: 📥 Check out repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: ☕ Set up JDK 21 (Corretto)
+      - name: Set up JDK 21 (Corretto)
         uses: actions/setup-java@v4
         with:
           distribution: 'corretto'
           java-version: '21'
           cache: 'maven'
 
-      - name: 🏗️ Build Backend with Maven
+      - name: Build Backend with Maven
         run: |
           cd backend
           mvn clean package -DskipTests -B
 
-      - name: 🧪 Run Backend Unit & Integration Tests
+      - name: Run Backend Unit & Integration Tests
         run: |
           cd backend
           mvn test -B
@@ -72,66 +72,111 @@ jobs:
           JWT_SECRET: cinechain-ci-cd-test-jwt-secret-at-least-256-bits-long
           ADMIN_EMAIL: admin@cinechain.com
           ADMIN_PASSWORD: Admin@CineChain2024!
-          CLOUDINARY_CLOUD_NAME: djalg6hkt
-          CLOUDINARY_API_KEY: 675896959317332
-          CLOUDINARY_API_SECRET: 9fxNxXuQUOUprJDZNZx0HWyboAQ
 
   # ==========================================
   # JOB 2: Frontend (Angular 18 + Node 22)
   # ==========================================
   frontend-build-lint:
-    name: 🅰️ Frontend Build & Production Bundle
+    name: Frontend Build & Production Bundle
     runs-on: ubuntu-latest
 
     steps:
-      - name: 📥 Check out repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: 🟢 Set up Node.js 22
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: 'npm'
-          cache-dependency-path: frontend/package.json
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: 📦 Install Frontend Dependencies
+      - name: Install Frontend Dependencies
         run: |
           cd frontend
-          npm install --legacy-peer-deps
+          npm ci --legacy-peer-deps
 
-      - name: 🚀 Build Angular Production Bundle
+      - name: Build Angular Production Bundle
         run: |
           cd frontend
           npm run build:prod
 
   # ==========================================
-  # JOB 3: Docker Compose Full Stack Verification
+  # JOB 3: Docker Compose Full-Stack E2E Check
   # ==========================================
   docker-validation:
-    name: 🐳 Docker Multi-Container Build Verification
+    name: Docker Full-Stack Verification
     runs-on: ubuntu-latest
     needs: [backend-build-test, frontend-build-lint]
 
     steps:
-      - name: 📥 Check out repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: ☕ Set up JDK 21 for Pre-packaged JAR
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'corretto'
-          java-version: '21'
-          cache: 'maven'
-
-      - name: 📦 Pre-package Backend JAR for Docker
+      - name: Build & Start Docker Compose Stack
         run: |
-          cd backend
-          mvn clean package -DskipTests -B
-
-      - name: 🐳 Build Docker Images
-        run: |
-          docker compose build
+          docker compose up -d --build
         env:
-          CLOUDINARY_CLOUD_NAME: djalg6hkt
-          CLOUDINARY_API_KEY: 675896959317332
-          CLOUDINARY_API_SECRET: 9fxNxXuQUOUprJDZNZx0HWyboAQ
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'djalg6hkt' }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || '675896959317332' }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || '9fxNxXuQUOUprJDZNZx0HWyboAQ' }}
+
+      - name: Wait for Backend & Frontend Health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/api/movies/all > /dev/null && curl -sf http://localhost:4200 > /dev/null; then
+              echo "Full stack is healthy!"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs backend
+          exit 1
+
+      - name: Tear Down Containers
+        if: always()
+        run: docker compose down -v
+
+  # ==========================================
+  # JOB 4: CD - Publish Docker Images to GHCR
+  # ==========================================
+  docker-publish:
+    name: Publish Images to GHCR
+    runs-on: ubuntu-latest
+    needs: [docker-validation]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build & Push Backend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/cinechain-backend:latest
+            ghcr.io/${{ github.repository_owner }}/cinechain-backend:${{ github.sha }}
+
+      - name: Build & Push Frontend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/cinechain-frontend:latest
+            ghcr.io/${{ github.repository_owner }}/cinechain-frontend:${{ github.sha }}

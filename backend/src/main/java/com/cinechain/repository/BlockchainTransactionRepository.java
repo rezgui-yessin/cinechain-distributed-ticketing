@@ -21,4 +21,8 @@ public interface BlockchainTransactionRepository extends JpaRepository<Blockchai
     List<BlockchainTransaction> findByStatus(String status);
 
     Page<BlockchainTransaction> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    List<BlockchainTransaction> findAllByOrderByIdAsc();
+
+    java.util.Optional<BlockchainTransaction> findTopByOrderByIdDesc();
 }
