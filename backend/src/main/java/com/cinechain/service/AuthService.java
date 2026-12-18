@@ -28,8 +28,9 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email is already registered: " + request.getEmail());
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new IllegalArgumentException("Email is already registered: " + normalizedEmail);
         }
 
         if (request.getConfirmPassword() != null && !request.getPassword().equals(request.getConfirmPassword())) {
@@ -94,6 +95,10 @@ public class AuthService {
 
         User user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new UnauthorizedException("User not found for refresh token"));
+
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("User account is disabled");
+        }
 
         if (!jwtService.isTokenValid(token, user)) {
             throw new UnauthorizedException("Expired or invalid refresh token");

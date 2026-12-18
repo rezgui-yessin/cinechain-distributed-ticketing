@@ -299,15 +299,34 @@ async function runAllTests() {
   const hallSeats = await get('/api/halls/1/seats');
   record('Get Hall #1 Seats Layout', 'GET', '/api/halls/1/seats', hallSeats.status, 200, `${hallSeats.data?.length || 0} seats`);
 
-  const screeningSeats = await get('/api/screenings/13/seats', customerToken);
-  record('Get Screening #13 Available Seats', 'GET', '/api/screenings/13/seats', screeningSeats.status, 200, `${screeningSeats.data?.length || 0} seats returned`);
+  // Ensure we test booking/cancel/resale against a future screening so time-window rules pass
+  const existingFuture = (adminScreenings.data?.content || []).find(s => new Date(s.startTime).getTime() > Date.now() + 3 * 3600 * 1000);
+  let targetScreeningId = existingFuture?.id;
+  if (!targetScreeningId) {
+    const offsetDays = 3 + Math.floor(Math.random() * 30);
+    const futureStart = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
+    const futureEnd = new Date(futureStart.getTime() + 150 * 60 * 1000);
+    const toLocalIso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+    const createScreeningRes = await post('/api/admin/screenings', {
+      movieId: 1,
+      hallId: 1,
+      startTime: toLocalIso(futureStart),
+      endTime: toLocalIso(futureEnd),
+      price: 15.00,
+      status: 'SCHEDULED'
+    }, adminToken);
+    targetScreeningId = createScreeningRes.data?.id || 13;
+  }
+
+  const screeningSeats = await get(`/api/screenings/${targetScreeningId}/seats`, customerToken);
+  record(`Get Screening #${targetScreeningId} Available Seats`, 'GET', `/api/screenings/${targetScreeningId}/seats`, screeningSeats.status, 200, `${screeningSeats.data?.length || 0} seats returned`);
 
   // 6. BOOKINGS & TICKETS
   console.log('\n--- [6/10] BOOKINGS & TICKETS ---');
   const availableSeat = (screeningSeats.data || []).find(s => s.status === 'AVAILABLE');
   if (availableSeat) {
     const bookRes = await post('/api/bookings', {
-      screeningId: 13,
+      screeningId: targetScreeningId,
       seatIds: [availableSeat.id],
       holderName: 'Alexander Hamilton'
     }, customerToken);
@@ -417,11 +436,11 @@ async function runAllTests() {
   record('Get Public Resale Marketplace', 'GET', '/api/resale/marketplace', marketplaceRes.status, 200, `${marketplaceRes.data?.length || 0} resale listings`);
 
   // 2. Customer lists a ticket for resale (create a fresh ticket first)
-  const resaleSeats = await get('/api/screenings/13/seats', customerToken);
+  const resaleSeats = await get(`/api/screenings/${targetScreeningId}/seats`, customerToken);
   const availableResaleSeat = (resaleSeats.data || []).find(s => s.status === 'AVAILABLE');
   if (availableResaleSeat) {
     const bookResale = await post('/api/bookings', {
-      screeningId: 13,
+      screeningId: targetScreeningId,
       seatIds: [availableResaleSeat.id],
       holderName: 'Resale Seller'
     }, customerToken);
