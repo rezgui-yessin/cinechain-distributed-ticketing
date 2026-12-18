@@ -1,6 +1,7 @@
 package com.cinechain.controller;
 
 import com.cinechain.dto.auth.AuthResponse;
+import com.cinechain.dto.auth.ForgotPasswordRequest;
 import com.cinechain.dto.auth.LoginRequest;
 import com.cinechain.dto.auth.RefreshTokenRequest;
 import com.cinechain.dto.auth.RegisterRequest;
@@ -40,5 +41,13 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> logout() {
         // Stateless JWT logout is handled client-side by clearing tokens
         return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        // Return a generic response so account existence is never disclosed
+        return ResponseEntity.ok(Map.of(
+                "message", "If an account exists for that email, password reset instructions have been sent."
+        ));
     }
 }

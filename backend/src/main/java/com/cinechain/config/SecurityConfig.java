@@ -47,6 +47,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/movies/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/cinemas/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/screenings/**").permitAll()
+                .requestMatchers("/api/screenings/*/seats/*/hold").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/concessions/menu").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/halls/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/resale/marketplace").permitAll()

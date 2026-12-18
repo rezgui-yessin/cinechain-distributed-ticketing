@@ -34,6 +34,7 @@ class BookingServiceTest {
     @Mock private BlockchainService blockchainService;
     @Mock private ObjectMapper objectMapper;
     @Mock private WebSocketPublisher wsPublisher;
+    @Mock private SeatHoldService seatHoldService;
 
     @InjectMocks private BookingService bookingService;
 

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-forgot-password',
@@ -14,7 +15,7 @@ export class ForgotPasswordComponent {
   loading = false;
   submitted = false;
 
-  constructor(private fb: FormBuilder) {
+  constructor(private fb: FormBuilder, private authService: AuthService) {
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]]
     });
@@ -26,9 +27,15 @@ export class ForgotPasswordComponent {
       return;
     }
     this.loading = true;
-    setTimeout(() => {
-      this.loading = false;
-      this.submitted = true;
-    }, 800);
+    this.authService.forgotPassword(this.form.value.email).subscribe({
+      next: () => {
+        this.loading = false;
+        this.submitted = true;
+      },
+      error: () => {
+        this.loading = false;
+        this.submitted = true;
+      }
+    });
   }
 }

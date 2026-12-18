@@ -19,6 +19,8 @@ public class UserDto {
     private String email;
     private String role;
     private boolean enabled;
+    private String phone;
+    private String preferredCinema;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -30,6 +32,8 @@ public class UserDto {
                 .email(user.getEmail())
                 .role(user.getRole().name())
                 .enabled(user.isEnabled())
+                .phone(user.getPhone())
+                .preferredCinema(user.getPreferredCinema())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .build();

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 interface CustomerPreferences {
   emailBookingConfirmations: boolean;
@@ -41,6 +42,8 @@ export class CustomerSettingsComponent implements OnInit {
     twoFactorAuth: false
   };
 
+  constructor(private authService: AuthService) {}
+
   ngOnInit(): void {
     const saved = localStorage.getItem('cinechain_customer_settings');
     if (saved) {
@@ -50,20 +53,42 @@ export class CustomerSettingsComponent implements OnInit {
         // use defaults
       }
     }
+    this.authService.getPreferences().subscribe({
+      next: (res) => {
+        if (res?.preferencesJson) {
+          try {
+            const parsed = JSON.parse(res.preferencesJson);
+            this.settings = { ...this.settings, ...parsed };
+            localStorage.setItem('cinechain_customer_settings', JSON.stringify(this.settings));
+          } catch (e) {}
+        }
+      },
+      error: () => {}
+    });
   }
 
   saveSettings(): void {
     this.saving = true;
     this.successMessage = '';
+    const json = JSON.stringify(this.settings);
+    localStorage.setItem('cinechain_customer_settings', json);
 
-    setTimeout(() => {
-      localStorage.setItem('cinechain_customer_settings', JSON.stringify(this.settings));
-      this.saving = false;
-      this.successMessage = 'Preferences and settings saved successfully!';
-      setTimeout(() => {
-        this.successMessage = '';
-      }, 4000);
-    }, 600);
+    this.authService.savePreferences(json).subscribe({
+      next: () => {
+        this.saving = false;
+        this.successMessage = 'Preferences and settings saved successfully!';
+        setTimeout(() => {
+          this.successMessage = '';
+        }, 4000);
+      },
+      error: () => {
+        this.saving = false;
+        this.successMessage = 'Preferences saved locally!';
+        setTimeout(() => {
+          this.successMessage = '';
+        }, 4000);
+      }
+    });
   }
 
   resetDefaults(): void {

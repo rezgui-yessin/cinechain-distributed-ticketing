@@ -82,6 +82,43 @@ export class AuthService {
     return this.getCurrentUser()?.role === 'CUSTOMER';
   }
 
+  getProfile(): Observable<any> {
+    return this.http.get<any>('/api/customer/profile');
+  }
+
+  updateProfile(data: { firstName: string; lastName: string; phone?: string; preferredCinema?: string }): Observable<any> {
+    return this.http.put<any>('/api/customer/profile', data).pipe(
+      tap(updated => {
+        const current = this.getCurrentUser();
+        if (current) {
+          const merged = {
+            ...current,
+            firstName: updated.firstName ?? data.firstName,
+            lastName: updated.lastName ?? data.lastName
+          };
+          localStorage.setItem('cinechain_user', JSON.stringify(merged));
+          this.currentUserSubject.next(merged);
+        }
+      })
+    );
+  }
+
+  getPreferences(): Observable<{ preferencesJson: string }> {
+    return this.http.get<{ preferencesJson: string }>('/api/customer/profile/preferences');
+  }
+
+  savePreferences(preferencesJson: string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>('/api/customer/profile/preferences', { preferencesJson });
+  }
+
+  changePassword(data: { currentPassword: string; newPassword: string }): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>('/api/customer/profile/password', data);
+  }
+
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.API_URL}/forgot-password`, { email });
+  }
+
   redirectAfterLogin(role: string): void {
     if (role === 'ADMIN') {
       this.router.navigate(['/admin/dashboard']);

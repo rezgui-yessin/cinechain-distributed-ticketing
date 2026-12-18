@@ -42,6 +42,7 @@ public class BookingService {
     private final BlockchainService blockchainService;
     private final ObjectMapper objectMapper;
     private final WebSocketPublisher wsPublisher;
+    private final SeatHoldService seatHoldService;
 
     @Transactional
     public BookingDto createBooking(BookingRequest request, Long customerId) {
@@ -144,6 +145,7 @@ public class BookingService {
         try {
             // A. Broadcast seat booking updates for this screening
             for (Seat seat : lockedSeats) {
+                seatHoldService.clearHoldOnBooked(screening.getId(), seat.getId());
                 wsPublisher.publishSeatBooked(SeatUpdatePayload.builder()
                         .screeningId(screening.getId())
                         .seatId(seat.getId())

@@ -42,6 +42,13 @@ public class User implements UserDetails {
     @Builder.Default
     private boolean enabled = true;
 
+    private String phone;
+
+    private String preferredCinema;
+
+    @Column(columnDefinition = "TEXT")
+    private String preferencesJson;
+
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
