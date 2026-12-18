@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/bookings/**").hasAnyRole("ADMIN", "CUSTOMER")
                 .requestMatchers("/api/tickets/**").hasAnyRole("ADMIN", "CUSTOMER")
                 .requestMatchers("/ws/**", "/ws-native", "/ws-native/**").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

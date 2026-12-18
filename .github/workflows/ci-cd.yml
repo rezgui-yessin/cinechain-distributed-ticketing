@@ -117,14 +117,17 @@ jobs:
         run: |
           docker compose up -d --build
         env:
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME || 'djalg6hkt' }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY || '675896959317332' }}
-          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET || '9fxNxXuQUOUprJDZNZx0HWyboAQ' }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'cinechain-ci-cd-test-jwt-secret-at-least-256-bits-long' }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL || 'admin@cinechain.com' }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD || 'Admin@CineChain2024!' }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
 
       - name: Wait for Backend & Frontend Health
         run: |
           for i in $(seq 1 30); do
-            if curl -sf http://localhost:8080/api/movies/all > /dev/null && curl -sf http://localhost:4200 > /dev/null; then
+            if curl -sf http://localhost:8080/actuator/health > /dev/null && curl -sf http://localhost:4200 > /dev/null; then
               echo "Full stack is healthy!"
               exit 0
             fi
@@ -132,6 +135,24 @@ jobs:
           done
           docker compose logs backend
           exit 1
+
+      - name: Scan Backend Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'cinema-backend:latest'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Scan Frontend Image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'cinema-frontend:latest'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
 
       - name: Tear Down Containers
         if: always()
