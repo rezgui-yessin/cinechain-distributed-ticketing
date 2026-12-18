@@ -197,21 +197,10 @@ public class ResaleService {
 
         // 3. Cryptographically re-issue QR code (revokes old QR data)
         try {
-            Map<String, Object> qrMap = new HashMap<>();
-            qrMap.put("ticketId", ticket.getId());
-            qrMap.put("bookingRef", newBookingRef);
-            qrMap.put("movie", oldBooking.getScreening().getMovie().getTitle());
-            qrMap.put("screening", oldBooking.getScreening().getStartTime().toString());
-            qrMap.put("seat", ticket.getSeat().getRowLabel() + ticket.getSeat().getSeatNumber());
-            qrMap.put("holder", request.getNewHolderName());
-            qrMap.put("resaleTransferred", true);
-            qrMap.put("transferTimestamp", LocalDateTime.now().toString());
-
-            String newQrData = objectMapper.writeValueAsString(qrMap);
-            String newQrBase64 = qrCodeService.generateQrCode(newQrData);
-
-            ticket.setQrCodeData(newQrData);
-            ticket.setQrCode(newQrBase64);
+            qrCodeService.attachTicketQr(ticket, Map.of(
+                    "resaleTransferred", true,
+                    "transferTimestamp", LocalDateTime.now().toString()
+            ));
         } catch (Exception ex) {
             log.error("Failed to generate regenerated QR code for resold ticket", ex);
         }

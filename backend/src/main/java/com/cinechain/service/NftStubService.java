@@ -11,15 +11,13 @@ import com.cinechain.exception.ResourceNotFoundException;
 import com.cinechain.exception.UnauthorizedException;
 import com.cinechain.repository.TicketNftStubRepository;
 import com.cinechain.repository.TicketRepository;
+import com.cinechain.util.HashUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 
@@ -73,7 +71,7 @@ public class NftStubService {
 
         // 4. Generate unique token ID
         String hashSeed = ticket.getId() + ":" + currentUser.getId() + ":" + LocalDateTime.now();
-        String sha = sha256Hex(hashSeed);
+        String sha = HashUtils.sha256Hex(hashSeed);
         String tokenId = "CC-NFT-" + ticket.getId() + "-" + sha.substring(0, 6).toUpperCase();
 
         // 5. Compute dynamic rarity score based on screening characteristics
@@ -123,19 +121,5 @@ public class NftStubService {
             return "Opening Night Premiere";
         }
         return "Certified Attendance Collector";
-    }
-
-    private String sha256Hex(String input) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (Exception e) {
-            return UUIDString();
-        }
-    }
-
-    private String UUIDString() {
-        return java.util.UUID.randomUUID().toString().replace("-", "");
     }
 }
