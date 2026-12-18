@@ -137,7 +137,7 @@ jobs:
           exit 1
 
       - name: Scan Backend Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: 'cinema-backend:latest'
           format: 'table'
@@ -146,7 +146,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
       - name: Scan Frontend Image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           image-ref: 'cinema-frontend:latest'
           format: 'table'
