@@ -21,6 +21,10 @@ public class BlockchainTransaction {
     @Column(nullable = false, unique = true)
     private String transactionHash;
 
+    private String previousHash;
+
+    private Long recordTimestamp;
+
     private Long ticketId;
 
     private Long bookingId;

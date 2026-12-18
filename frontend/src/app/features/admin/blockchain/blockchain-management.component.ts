@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { BlockchainService } from '../../../core/services/blockchain.service';
+import { BlockchainService, ChainVerificationResult } from '../../../core/services/blockchain.service';
 import { BlockchainTransaction } from '../../../core/models/blockchain.model';
 
 @Component({
@@ -14,6 +14,8 @@ import { BlockchainTransaction } from '../../../core/models/blockchain.model';
 export class BlockchainManagementComponent implements OnInit {
   transactions: BlockchainTransaction[] = [];
   loading = false;
+  verifying = false;
+  verificationResult: ChainVerificationResult | null = null;
   page = 0;
   totalCount = 0;
   pageSize = 20;
@@ -44,6 +46,19 @@ export class BlockchainManagementComponent implements OnInit {
         this.loading = false;
       },
       error: () => { this.loading = false; }
+    });
+  }
+
+  verifyChain(): void {
+    this.verifying = true;
+    this.blockchainService.verifyChain().subscribe({
+      next: (res) => {
+        this.verificationResult = res;
+        this.verifying = false;
+      },
+      error: () => {
+        this.verifying = false;
+      }
     });
   }
 
