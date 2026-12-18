@@ -44,20 +44,20 @@ services:
       - "8080:8080"
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/cinechain
-      DATABASE_USERNAME: cinechain
-      DATABASE_PASSWORD: cinechain123
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-cinechain}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-cinechain123}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      JWT_SECRET: cinechain-super-secret-jwt-key-at-least-256-bits-for-hs256-algorithm-security
-      ADMIN_EMAIL: admin@cinechain.com
-      ADMIN_PASSWORD: Admin@CineChain2024!
-      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-djalg6hkt}
-      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-675896959317332}
-      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-9fxNxXuQUOUprJDZNZx0HWyboAQ}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env or environment}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cinechain.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env or environment}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_51CineChainMockSecretKeyForDevAndTesting12345}
-      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_51CineChainMockPublishableKeyForDevAndTesting12345}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_mockWebhookSecret12345}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_CURRENCY: ${STRIPE_CURRENCY:-usd}
     depends_on:
       postgres:
@@ -65,7 +65,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/api/movies || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -93,6 +93,40 @@ services:
       - cinechain-network
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: cinechain-prometheus
+    profiles: ["monitoring"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - cinechain-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: cinechain-grafana
+    profiles: ["monitoring"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - cinechain-network
+    restart: unless-stopped
+
 networks:
   cinechain-network:
     driver: bridge
@@ -100,3 +134,5 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  prometheus_data:
+  grafana_data:
