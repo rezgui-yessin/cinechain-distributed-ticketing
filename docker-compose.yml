@@ -55,8 +55,8 @@ services:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-675896959317332}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-9fxNxXuQUOUprJDZNZx0HWyboAQ}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_51CineChainMockSecretKeyForDevAndTesting12345}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-pk_test_51CineChainMockPublishableKeyForDevAndTesting12345}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_mockWebhookSecret12345}
       STRIPE_CURRENCY: ${STRIPE_CURRENCY:-usd}
     depends_on:
@@ -64,6 +64,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/api/movies || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     networks:
       - cinechain-network
     restart: unless-stopped
@@ -76,7 +82,13 @@ services:
     ports:
       - "4200:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     networks:
       - cinechain-network
     restart: unless-stopped
