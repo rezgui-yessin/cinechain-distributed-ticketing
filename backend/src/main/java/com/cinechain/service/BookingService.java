@@ -109,19 +109,7 @@ public class BookingService {
         // Now populate QR code and record blockchain transaction
         for (Ticket ticket : savedTickets) {
             try {
-                Map<String, Object> qrMap = new HashMap<>();
-                qrMap.put("ticketId", ticket.getId());
-                qrMap.put("bookingRef", savedBooking.getBookingReference());
-                qrMap.put("movie", screening.getMovie().getTitle());
-                qrMap.put("screening", screening.getStartTime().toString());
-                qrMap.put("seat", ticket.getSeat().getRowLabel() + ticket.getSeat().getSeatNumber());
-                qrMap.put("holder", ticket.getHolderName());
-
-                String qrData = objectMapper.writeValueAsString(qrMap);
-                String qrCodeBase64 = qrCodeService.generateQrCode(qrData);
-
-                ticket.setQrCodeData(qrData);
-                ticket.setQrCode(qrCodeBase64);
+                String qrData = qrCodeService.attachTicketQr(ticket, null);
                 ticketRepository.save(ticket);
 
                 // 7. Record blockchain transaction

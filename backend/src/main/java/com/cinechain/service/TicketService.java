@@ -151,19 +151,7 @@ public class TicketService {
 
         // Re-generate QR Code
         try {
-            Map<String, Object> qrMap = new HashMap<>();
-            qrMap.put("ticketId", ticket.getId());
-            qrMap.put("bookingRef", booking.getBookingReference());
-            qrMap.put("movie", booking.getScreening().getMovie().getTitle());
-            qrMap.put("screening", booking.getScreening().getStartTime().toString());
-            qrMap.put("seat", ticket.getSeat().getRowLabel() + ticket.getSeat().getSeatNumber());
-            qrMap.put("holder", newHolderName);
-
-            String qrData = objectMapper.writeValueAsString(qrMap);
-            String qrCodeBase64 = qrCodeService.generateQrCode(qrData);
-
-            ticket.setQrCodeData(qrData);
-            ticket.setQrCode(qrCodeBase64);
+            qrCodeService.attachTicketQr(ticket, null);
         } catch (Exception e) {
             log.error("Failed to re-generate QR code upon holder change", e);
         }
@@ -194,19 +182,8 @@ public class TicketService {
         if (holderName != null && !holderName.trim().isEmpty() && !holderName.trim().equals(ticket.getHolderName())) {
             String newHolder = holderName.trim();
             ticket.setHolderName(newHolder);
-            Booking booking = ticket.getBooking();
             try {
-                Map<String, Object> qrMap = new HashMap<>();
-                qrMap.put("ticketId", ticket.getId());
-                qrMap.put("bookingRef", booking.getBookingReference());
-                qrMap.put("movie", booking.getScreening().getMovie().getTitle());
-                qrMap.put("screening", booking.getScreening().getStartTime().toString());
-                qrMap.put("seat", ticket.getSeat().getRowLabel() + ticket.getSeat().getSeatNumber());
-                qrMap.put("holder", newHolder);
-
-                String qrData = objectMapper.writeValueAsString(qrMap);
-                ticket.setQrCodeData(qrData);
-                ticket.setQrCode(qrCodeService.generateQrCode(qrData));
+                qrCodeService.attachTicketQr(ticket, null);
             } catch (Exception e) {
                 log.error("Failed to regenerate QR code on admin update", e);
             }

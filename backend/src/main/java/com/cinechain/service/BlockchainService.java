@@ -4,6 +4,7 @@ import com.cinechain.dto.blockchain.ChainVerificationResult;
 import com.cinechain.entity.BlockchainTransaction;
 import com.cinechain.enums.TransactionType;
 import com.cinechain.repository.BlockchainTransactionRepository;
+import com.cinechain.util.HashUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -11,9 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,7 +112,7 @@ public class BlockchainService {
         String safeData = data != null ? data : "";
         String raw = String.format("%s|ticket:%s|booking:%s|type:%s|data:%s|ts:%d",
                 previousHash, ticketId, bookingId, type, safeData, timestamp);
-        return "0x" + sha256(raw);
+        return "0x" + HashUtils.sha256Hex(raw);
     }
 
     public Page<BlockchainTransaction> getAllTransactions(Pageable pageable) {
@@ -127,23 +125,5 @@ public class BlockchainService {
 
     public List<BlockchainTransaction> getTransactionsByBooking(Long bookingId) {
         return transactionRepository.findByBookingId(bookingId);
-    }
-
-    private String sha256(String input) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] encodedHash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : encodedHash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-            return hexString.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256 algorithm not available", e);
-        }
     }
 }
